@@ -151,6 +151,15 @@ function clampEffort(effort: string | undefined, providerId: string): string | u
   return effort;
 }
 
+/** True only when the base URL's host is OpenAI's own API, not a URL that merely mentions it. */
+function isOpenAIHost(baseUrl: string): boolean {
+  try {
+    return new URL(baseUrl).hostname === "api.openai.com";
+  } catch {
+    return false;
+  }
+}
+
 class OpenAICompatibleProvider implements TranslationProvider {
   constructor(
     readonly id: string,
@@ -189,7 +198,7 @@ class OpenAICompatibleProvider implements TranslationProvider {
         { role: "system", content: req.system },
         { role: "user", content: req.user },
       ],
-      ...(this.baseUrl.includes("api.openai.com")
+      ...(isOpenAIHost(this.baseUrl)
         ? { max_completion_tokens: req.maxTokens }
         : { max_tokens: req.maxTokens }),
       ...(effort ? { reasoning_effort: effort } : {}),
