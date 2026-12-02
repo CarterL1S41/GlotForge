@@ -82,7 +82,7 @@ creates `i18n.config.json`:
   "exclude": [],
   "catalogDir": "i18n",
   "translation": {
-    "model": "claude-opus-5",
+    "model": "claude-opus-5-5",
     "batchSize": 20,
     "appContext": "Acme Dashboard — internal finance tooling. Formal but plain register; 'book' means recording a transaction, never a publication."
   }
@@ -200,6 +200,9 @@ export default [
 
 - `no-bare-text` — bare JSX text and watched attributes (`placeholder`,
   `aria-label`, `title`, `alt`, ...) must go through `<Trans>` / `t`.
+  A string written in braces counts too, directly or behind `? :`, `||`,
+  `??` and `&&`: `{isOpen ? "Open" : "Closed"}` and
+  `placeholder={name || "Unknown"}` are both flagged.
   Plain string literals in ordinary code (`console.error`, `logger.*`,
   thrown Errors) are never candidates, so logs can't be flagged. Options:
   `{ attributes: [...], allowedStrings: ["Acme"] }` (brand names and other
@@ -312,7 +315,10 @@ env var named in their config (below). Features:
 
 - **Thinking is ON by default** (`--no-thinking` / `--thinking` force it off
   or on for a run; `--effort low|medium|high|xhigh|max` tunes depth —
-  OpenAI-compatible providers clamp `xhigh`/`max` to `high`).
+  OpenAI-compatible providers clamp `xhigh`/`max` to `high`). Some models
+  cannot stop thinking: the Fable models ignore `--no-thinking` with a
+  warning, and `claude-opus-5-5` keeps thinking on at effort `medium` unless
+  you set an effort yourself.
 - **Per-locale model/thinking/effort** via `translation.overrides` in
   `i18n.config.json` — harder languages can run stronger settings (or a
   different provider entirely) while the rest stay cheap; a plain
@@ -320,7 +326,7 @@ env var named in their config (below). Features:
 
   ```json
   "translation": {
-    "model": "claude-opus-5",
+    "model": "claude-sonnet-5-5",
     "thinking": false,
     "overrides": {
       "am-ET": { "thinking": true },
@@ -335,7 +341,13 @@ env var named in their config (below). Features:
   endpoint where the provider has one (Anthropic), a calibrated
   chars-per-token ratio elsewhere; output estimated; priced from the model
   table, then a confirmation prompt (`--yes` skips, `--dry-run` estimates
-  only).
+  only). The output estimate is weighed for each target language: the same
+  text is about 1.5 times the tokens in Spanish as in English on Claude's
+  tokenizer, and about 2.7 times in Amharic. The weights are measured on
+  FLORES-200 for 204 languages and several tokenizers (see
+  [benchmarks/](./benchmarks/README.md)), then corrected by your own
+  catalogs: the more of a locale your project has translated, the more its
+  real length ratio counts. The plan prints the weight used for each locale.
 - **Live progress bar**: single line redrawn in place with count, current
   locale/string, and running cost; plain lines when not a TTY.
 - **Structural validation**: every translation is parsed and checked against
@@ -352,7 +364,8 @@ env var named in their config (below). Features:
 ### Providers & multi-model translation
 
 Model references are `provider:model` — a bare id means the `anthropic`
-provider, so `"claude-opus-5"` and `"anthropic:claude-opus-5"` are the same.
+provider, so `"claude-opus-5-5"` and `"anthropic:claude-opus-5-5"` are the
+same.
 Two providers are built in:
 
 | Provider | Protocol | Key env var |
@@ -376,17 +389,26 @@ built-in name override that built-in's settings:
   },
   "overrides": {
     "fr-FR": { "model": "openrouter:deepseek/deepseek-v4" },
-    "am-ET": { "model": "claude-opus-5", "thinking": true }
+    "am-ET": { "model": "claude-opus-5-5", "thinking": true }
   }
 }
 ```
 
 `translation.models` supplies pricing for the estimate/actuals display —
-Anthropic models ship with built-in pricing (`claude-opus-5` default,
-`claude-sonnet-5`, `claude-opus-4-8`, `claude-haiku-4-5`, `claude-fable-5`,
-with correct per-model thinking parameter shapes); anything else without an
+Anthropic models ship with built-in pricing (`claude-opus-5-5` default,
+`claude-sonnet-5-5`, `claude-haiku-5-5`, `claude-fable-5-2`,
+`claude-fable-5-1`, `claude-opus-5`, `claude-sonnet-5`,
+`claude-opus-4-8`, `claude-haiku-4-5`, `claude-fable-5`, with correct
+per-model thinking parameter shapes); anything else without an
 entry runs fine but reports $0 with a warning. Mixed-provider runs price
 each request at its own model's rates.
+
+An entry can also carry `"tokenizer"`, which tells the estimate which
+measured tokenizer to weigh the target language with: `claude-opus-5-5`,
+`claude-haiku-4-5`, `o200k_base` (OpenAI) or `gemini-3.8-flash`. Claude
+models, models on OpenAI's own service and `gemini-3.8-flash` are placed
+automatically. Any other model gets the average of the four unless you name
+one.
 
 ### The loop
 
@@ -445,6 +467,14 @@ fine — their words are spoken in place.
   makes one clip of the whole message: the voice hears every sentence in
   context, which keeps its intonation natural from one sentence to the
   next. Changing it regenerates every entry.
+- `titles` — titles that keep a sentence together when `clips` is
+  `sentence`. A full stop after a title and before a name ("Dr. Smith")
+  reads as the end of a sentence, which would give "Dr." a clip of its
+  own. Common titles in English, Spanish, Portuguese, French, German and
+  Italian are built in. Write titles without the full stop; case does not
+  matter. A list adds to the built-in ones (`["Lic", "Mtro"]`),
+  `{ "only": ["Dr", "Lic"] }` replaces them, and `false` turns the joining
+  off. Changing it regenerates only the messages it affects.
 - `audioDir` — where clips are written, relative to the app root. The
   default lands under Next.js `public/`, served at `/audio/i18n`, which is
   the provider's `audioBaseUrl` default.
@@ -697,7 +727,11 @@ Word numbering is shared between the CLI and the renderer, and both count
 words across the whole message, so inline elements never change the count.
 A word that crosses one — `<b>un</b>related`, or a link followed directly
 by a full stop — renders as two spans with the same `data-voice-word`
-number, and they highlight together.
+number, and they highlight together. Once a message's audio is loaded,
+the page takes its word boundaries from the audio catalog, so they are
+the ones the audio was timed with even in scripts written without spaces,
+where browsers do not all agree on where a word ends. Before that, or
+for a message with no audio, it splits the words itself.
 
 ## Devtools & pseudo-locale
 

@@ -4,10 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { I18nProvider, useI18n, type I18nProviderProps } from "../../src/runtime/context";
 import {
   resolveVoice,
+  timedWordSpans,
   useVoice,
   useVoicePlayer,
   useVoiceVariants,
   voiceWordAt,
+  wordSpansFromClips,
   type ResolvedVoiceClip,
   type VoicePlayerOptions,
   type VoiceRef,
@@ -400,6 +402,133 @@ describe("voiceWordAt", () => {
     expect(voiceWordAt(untimed, 500)).toBeNull();
     const empty: ResolvedVoiceClip = { ...(untimed as VoiceClip), url: "", wordOffset: 0, offsetMs: 0, words: [] };
     expect(voiceWordAt(empty, 500)).toBeNull();
+  });
+});
+
+/* --------------------------- words from the catalog --------------------------- */
+
+describe("wordSpansFromClips", () => {
+  /** A clip timed as these words. */
+  const clipOf = (...words: string[]): VoiceClip => ({
+    file: "x.mp3",
+    text: words.join(" "),
+    durationMs: 1000,
+    words: words.map((text, index) => word(text, index * 100, index * 100 + 100)),
+  });
+
+  it("finds each timed word in the text, in order", () => {
+    expect(
+      wordSpansFromClips("Welcome to the training.", [clipOf("Welcome", "to", "the", "training.")]),
+    ).toEqual([
+      { text: "Welcome", start: 0, end: 7 },
+      { text: "to", start: 8, end: 10 },
+      { text: "the", start: 11, end: 14 },
+      { text: "training.", start: 15, end: 24 },
+    ]);
+  });
+
+  it("carries on from one clip to the next", () => {
+    expect(
+      wordSpansFromClips("One two. Three four.", [clipOf("One", "two."), clipOf("Three", "four.")]),
+    ).toEqual([
+      { text: "One", start: 0, end: 3 },
+      { text: "two.", start: 4, end: 8 },
+      { text: "Three", start: 9, end: 14 },
+      { text: "four.", start: 15, end: 20 },
+    ]);
+  });
+
+  it("places a repeated word at each of its own positions", () => {
+    const spans = wordSpansFromClips("to be or not to be", [
+      clipOf("to", "be", "or", "not", "to", "be"),
+    ]);
+    expect(spans?.map((span) => span.start)).toEqual([0, 3, 6, 9, 13, 16]);
+  });
+
+  it("steps over spaces and punctuation that belong to no word", () => {
+    expect(wordSpansFromClips("  「こんにちは」 世界。 …", [clipOf("こんにちは」", "世界。")])).toEqual([
+      { text: "こんにちは」", start: 3, end: 9 },
+      { text: "世界。", start: 10, end: 13 },
+    ]);
+  });
+
+  it("accepts words cut differently from how this engine would cut them", () => {
+    const spans = wordSpansFromClips("トレーニングへようこそ。", [clipOf("トレーニングへ", "ようこそ。")]);
+    expect(spans?.map((span) => span.text)).toEqual(["トレーニングへ", "ようこそ。"]);
+  });
+
+  it.each([
+    ["a word is not in the text", "Welcome to the course.", ["Welcome", "to", "the", "training."]],
+    ["letters lie between two words", "Welcome all to the training.", ["Welcome", "to", "the", "training."]],
+    ["letters follow the last word", "Welcome to the training. Goodbye", ["Welcome", "to", "the", "training."]],
+    ["the words are out of order", "Welcome to the training.", ["to", "Welcome", "the", "training."]],
+    ["a word is empty", "Welcome to the training.", ["Welcome", "", "to", "the", "training."]],
+  ])("gives nothing when %s", (_name, text, words) => {
+    expect(wordSpansFromClips(text, [clipOf(...words)])).toBeNull();
+  });
+
+  it("gives nothing when a clip has no word timing, or there are no clips", () => {
+    const untimed: VoiceClip = { file: "x.mp3", text: "Thank you.", durationMs: 1000 };
+    expect(wordSpansFromClips("Welcome. Thank you.", [clipOf("Welcome."), untimed])).toBeNull();
+    expect(wordSpansFromClips("Welcome.", [])).toBeNull();
+  });
+});
+
+describe("timedWordSpans", () => {
+  const TEXT = "Welcome to the training. Click next.";
+
+  it("places the words of a message that has audio", () => {
+    const spans = timedWordSpans(MANIFEST, "h1", null, TEXT);
+    expect(spans?.map((span) => span.text)).toEqual([
+      "Welcome",
+      "to",
+      "the",
+      "training.",
+      "Click",
+      "next.",
+    ]);
+  });
+
+  it("gives nothing without a catalog, or for a message it does not have", () => {
+    expect(timedWordSpans(null, "h1", null, TEXT)).toBeNull();
+    expect(timedWordSpans(undefined, "h1", null, TEXT)).toBeNull();
+    expect(timedWordSpans(MANIFEST, "unknown", null, TEXT)).toBeNull();
+  });
+
+  it("gives nothing for a message timed by the sentence only", () => {
+    expect(timedWordSpans(MANIFEST, "h2", null, "Thank you.")).toBeNull();
+  });
+
+  it("gives nothing when the text is not what the audio was made from", () => {
+    expect(timedWordSpans(MANIFEST, "h1", null, "Welcome to the course. Click next.")).toBeNull();
+  });
+
+  it("uses another voice's words when the preferred voice's do not fit", () => {
+    // Only the male voice has been regenerated for the new wording.
+    const mixed: VoiceManifest = {
+      variants: ["female", "male"],
+      keys: {},
+      entries: {
+        h1: {
+          female: MANIFEST.entries.h1.female,
+          male: {
+            ...MANIFEST.entries.h1.male,
+            clips: [
+              {
+                file: "m.mp3",
+                text: "Welcome back.",
+                durationMs: 1000,
+                words: [word("Welcome", 0, 400), word("back.", 400, 900)],
+              },
+            ],
+          },
+        },
+      },
+    };
+    expect(timedWordSpans(mixed, "h1", "female", "Welcome back.")?.map((s) => s.text)).toEqual([
+      "Welcome",
+      "back.",
+    ]);
   });
 });
 

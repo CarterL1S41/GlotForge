@@ -62,6 +62,15 @@ describe("resolvePricing", () => {
     }
   });
 
+  it("carries the price written for each of the current models", () => {
+    const priceOf = (id: string) => [MODELS[id].pricing.inputPerMTok, MODELS[id].pricing.outputPerMTok];
+    expect(priceOf("claude-opus-5-5")).toEqual([4, 20]);
+    expect(priceOf("claude-sonnet-5-5")).toEqual([2, 10]);
+    expect(priceOf("claude-haiku-5-5")).toEqual([0.1, 0.5]);
+    expect(priceOf("claude-fable-5-2")).toEqual([8, 40]);
+    expect(priceOf("claude-fable-5-1")).toEqual([10, 50]);
+  });
+
   it("prefers a price from the config, by full reference or by model id", () => {
     const configured = {
       "openai:gpt-5.2": { inputPerMTok: 1.25, outputPerMTok: 10 },
@@ -143,6 +152,39 @@ describe("thinkingParam", () => {
     expect(thinkingParam(MODELS["claude-fable-5"], false)).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
     expect(String(warn.mock.calls[0][0])).toContain("cannot run with thinking off");
+  });
+
+  it("treats the newer Fable models the same way", () => {
+    const warn = quietWarnings();
+    for (const id of ["claude-fable-5-2", "claude-fable-5-1"]) {
+      expect(thinkingParam(MODELS[id], true)).toBeUndefined();
+      expect(thinkingParam(MODELS[id], false)).toBeUndefined();
+    }
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("turns thinking off on Haiku 5.5 the plain way", () => {
+    expect(thinkingParam(MODELS["claude-haiku-5-5"], true)).toEqual({ type: "adaptive" });
+    expect(thinkingParam(MODELS["claude-haiku-5-5"], false)).toEqual({ type: "disabled" });
+  });
+
+  it("turns thinking off on Sonnet 5.5 with the setting that model takes", () => {
+    expect(thinkingParam(MODELS["claude-sonnet-5-5"], true)).toEqual({ type: "adaptive" });
+    expect(thinkingParam(MODELS["claude-sonnet-5-5"], false)).toEqual({ type: "between_tools" });
+  });
+
+  it("never sends a thinking setting to Opus 5.5, which always thinks", () => {
+    const warn = quietWarnings();
+    expect(thinkingParam(MODELS["claude-opus-5-5"], true)).toBeUndefined();
+    expect(thinkingParam(MODELS["claude-opus-5-5"], false)).toBeUndefined();
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  it("marks only Haiku 5.5 as having no server-side fallback", () => {
+    const without = Object.values(MODELS)
+      .filter((spec) => spec.noServerFallback)
+      .map((spec) => spec.id);
+    expect(without).toEqual(["claude-haiku-5-5"]);
   });
 });
 

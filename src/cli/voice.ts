@@ -34,6 +34,7 @@ import {
   clipFile,
   manifestClipFiles,
   readVoiceManifest,
+  voiceManifestPath,
   voicedLocales,
   writeVoiceManifest,
 } from "./voice-catalog";
@@ -310,6 +311,8 @@ export async function runVoice(
   let alreadyCurrent = 0;
   /** Files of variants no longer configured. */
   const retired: string[] = [];
+  /** Those variants as "locale / variant", with how many clip files each has. */
+  const dropped = new Map<string, number>();
   /** Files left in a bucket for `--prune`, because a deployed build may still play them. */
   let leftInBucket = 0;
 
@@ -334,7 +337,11 @@ export async function runVoice(
       const kept: Record<string, VoiceEntry> = {};
       for (const [name, entry] of Object.entries(byVariant)) {
         if (variants[name]) kept[name] = entry;
-        else retired.push(...entry.clips.map((clip) => clip.file));
+        else {
+          retired.push(...entry.clips.map((clip) => clip.file));
+          const label = `${locale} / ${name}`;
+          dropped.set(label, (dropped.get(label) ?? 0) + entry.clips.length);
+        }
       }
       if (Object.keys(kept).length) next.entries[hash] = kept;
     }
@@ -359,7 +366,7 @@ export async function runVoice(
         sentences =
           config.voice.clips === "message"
             ? [spoken.trim()].filter(Boolean)
-            : splitSentences(spoken, locale);
+            : splitSentences(spoken, locale, config.voice.titles);
       } catch {
         skippedMissing.push({ locale, hash });
         continue;
@@ -403,12 +410,43 @@ export async function runVoice(
     }
   }
 
-  // A local directory drops what is no longer used at once; a bucket keeps
-  // it until it is pruned.
-  if (store.kind === "local") await store.remove(retired);
-  else leftInBucket += retired.length;
+  /**
+   * Drop the files of variants the config no longer has. A local directory
+   * loses them; a bucket keeps them until it is pruned. Called only once a
+   * run is going ahead, so an estimate or a declined prompt changes nothing.
+   */
+  const dropRetired = async (): Promise<void> => {
+    if (!retired.length) return;
+    if (store.kind === "local") await store.remove(retired);
+    else leftInBucket += retired.length;
+  };
+
+  /** What happens to a variant the config no longer has, for the plan and the report. */
+  const droppedNote = (name: string, files: number, when: "will" | "would" | "done"): string => {
+    const count = `${files} clip file(s)`;
+    if (store.kind !== "local") {
+      const action = when === "done" ? "dropped" : `it ${when} be dropped`;
+      return `${name} is no longer in the config — ${action} from the catalog; its ${count} stay in ${store.label} until "glotforge voice --prune"`;
+    }
+    return when === "done"
+      ? `Removed ${name}, which is no longer in the config (${count})`
+      : `${name} is no longer in the config — its ${count} ${when} be removed`;
+  };
 
   if (!tasks.length) {
+    if (options.dryRun) {
+      for (const [name, files] of dropped) console.log(droppedNote(name, files, "would"));
+    } else {
+      await dropRetired();
+      // Rewrite the catalogs that exist, so none goes on listing a variant
+      // whose files were just dropped.
+      for (const [locale, vm] of voiceManifests) {
+        if (fs.existsSync(voiceManifestPath(config, cwd, locale))) {
+          writeVoiceManifest(config, cwd, locale, vm);
+        }
+      }
+      for (const [name, files] of dropped) console.log(droppedNote(name, files, "done"));
+    }
     console.log(
       `Nothing to generate — ${alreadyCurrent} voiced entr${alreadyCurrent === 1 ? "y is" : "ies are"} current.` +
         (skippedMissing.length
@@ -473,6 +511,9 @@ export async function runVoice(
       `  ${skippedMissing.length} message(s) skipped for missing translations — run "glotforge translate" first.`,
     );
   }
+  for (const [name, files] of dropped) {
+    console.log(`  ${droppedNote(name, files, options.dryRun ? "would" : "will")}`);
+  }
   console.log(
     `\nEstimate: ${estChars.toLocaleString()} characters synthesized` +
       (estSttSeconds > 0 ? ` + ~${Math.ceil(estSttSeconds / 60)} min aligned` : "") +
@@ -495,6 +536,7 @@ export async function runVoice(
   }
 
   // ---- execute ------------------------------------------------------------
+  await dropRetired();
   const creds = resolveCredentials(config);
   const totals: Totals = {
     chars: 0,

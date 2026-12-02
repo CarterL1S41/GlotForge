@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../../src/cli/config";
+import { SENTENCE_TITLES } from "../../src/shared/speech";
 import { configFile, makeProject, removeProjects } from "../helpers/project";
 
 /**
@@ -38,7 +39,7 @@ describe("loadConfig", () => {
         "label",
       ],
       translation: {
-        model: "claude-opus-5",
+        model: "claude-opus-5-5",
         thinking: true,
         effort: "",
         overrides: {},
@@ -69,6 +70,7 @@ describe("loadConfig", () => {
         format: "MP3",
         speakingRate: 1,
         clips: "sentence",
+        titles: [...SENTENCE_TITLES],
         audioDir: "public/audio/i18n",
         wordTiming: "auto",
         sttRegion: "us-central1",
@@ -300,8 +302,54 @@ describe("voice storage", () => {
   });
 });
 
+describe("voice titles", () => {
+  it("are the built-in ones by default", () => {
+    expect(voice({}).titles).toEqual([...SENTENCE_TITLES]);
+    expect(voice({}).titles).toContain("dr");
+  });
+
+  it("adds a list to the built-in ones", () => {
+    expect(voice({ titles: ["Lic", "Mtro"] }).titles).toEqual([...SENTENCE_TITLES, "lic", "mtro"]);
+  });
+
+  it("tidies what it is given: full stops, capitals, spaces and repeats", () => {
+    expect(voice({ titles: ["Lic.", " MTRO ", "lic", "Dr", "DR."] }).titles).toEqual([
+      ...SENTENCE_TITLES,
+      "lic",
+      "mtro",
+    ]);
+  });
+
+  it("uses only the given titles with the only form", () => {
+    expect(voice({ titles: { only: ["Dr.", "Lic", "lic"] } }).titles).toEqual(["dr", "lic"]);
+  });
+
+  it("accepts titles in other scripts", () => {
+    expect(voice({ titles: { only: ["Доц", "Δρ"] } }).titles).toEqual(["доц", "δρ"]);
+  });
+
+  it("turns the joining off with false, or with an empty only list", () => {
+    expect(voice({ titles: false }).titles).toEqual([]);
+    expect(voice({ titles: { only: [] } }).titles).toEqual([]);
+  });
+
+  it("keeps the built-in ones for an empty list", () => {
+    expect(voice({ titles: [] }).titles).toEqual([...SENTENCE_TITLES]);
+  });
+});
+
 describe("voice settings that are refused", () => {
   it.each([
+    [{ titles: "Dr" }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
+    [{ titles: true }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
+    [{ titles: {} }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
+    [{ titles: null }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
+    [{ titles: [5] }, "voice.titles holds 5, which is not a title"],
+    [{ titles: [""] }, 'voice.titles holds "", which is not a title'],
+    [{ titles: ["Sig.ra"] }, 'voice.titles holds "Sig.ra", which is not a title'],
+    [{ titles: ["Dr Jr"] }, 'voice.titles holds "Dr Jr", which is not a title'],
+    [{ titles: { only: "Dr" } }, "voice.titles.only must be a list of titles"],
+    [{ titles: { only: ["Dr", 7] } }, "voice.titles.only holds 7, which is not a title"],
     [{ format: "OGG" }, 'voice.format must be "MP3" or "LINEAR16"'],
     [{ wordTiming: "exact" }, "voice.wordTiming must be auto, marks, align or none"],
     [{ clips: "word" }, 'voice.clips must be "sentence" or "message"'],

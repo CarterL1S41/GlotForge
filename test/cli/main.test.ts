@@ -135,6 +135,13 @@ describe("help", () => {
     expect(runTranslate).not.toHaveBeenCalled();
   });
 
+  it("describes translate by the configured model, not by one provider", () => {
+    expect(HELP).toContain(
+      "translate   Fill missing catalog entries with the configured model (Claude by default, thinking on)",
+    );
+    expect(HELP).not.toContain("via the Claude API");
+  });
+
   it("lists every command", () => {
     for (const command of ["init", "extract", "translate", "voice", "status"]) {
       expect(HELP).toMatch(new RegExp(`^  ${command}\\s`, "m"));
@@ -154,7 +161,7 @@ describe("init", () => {
       exclude: [],
       catalogDir: "i18n",
       translation: {
-        model: "claude-opus-5",
+        model: "claude-opus-5-5",
         batchSize: 20,
         appContext: expect.stringContaining("Describe the app here"),
       },

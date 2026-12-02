@@ -9,6 +9,7 @@ import {
   configFile,
   fileExists,
   makeProject,
+  readFile,
   removeProjects,
   writeFile,
 } from "../helpers/project";
@@ -62,7 +63,7 @@ describe("runExtract", () => {
     expect(Object.keys(manifest).sort()).toEqual([SAVE, POST].sort());
     // The same text in two files is one entry with two origins.
     expect(manifest[SAVE].message).toBe("Save");
-    expect([...manifest[SAVE].origins].sort()).toEqual(["src/a.tsx:2", "src/b.ts:2"]);
+    expect(manifest[SAVE].origins).toEqual(["src/a.tsx:2", "src/b.ts:2"]);
     expect(manifest[POST]).toEqual({
       message: "Post",
       context: "verb",
@@ -116,6 +117,51 @@ describe("runExtract", () => {
     expect(runExtract(config, dir).diagnostics).toEqual([
       { file: "src/a.tsx", line: 2, problem: "empty <Trans>" },
     ]);
+  });
+});
+
+describe("the order of origins", () => {
+  it("is by file, then by line as a number", () => {
+    const filler = Array.from({ length: 6 }, (_unused, n) => `export const filler${n} = ${n};`);
+    const { dir, config } = project({
+      // Listed out of order on purpose.
+      "src/b.tsx": source("export const b = t`Save`;"),
+      "src/a/x.tsx": source("export const x = t`Save`;"),
+      "src/a.tsx": source(
+        "export const s2 = t`Save`;",
+        ...filler,
+        "export const s9 = t`Save`;",
+        "export const s10 = t`Save`;",
+      ),
+    });
+    runExtract(config, dir);
+    expect(readManifest(config, dir)[SAVE].origins).toEqual([
+      "src/a.tsx:2",
+      "src/a.tsx:9",
+      "src/a.tsx:10",
+      "src/a/x.tsx:2",
+      "src/b.tsx:2",
+    ]);
+  });
+
+  it("is the same after a scoped run as after a full one", () => {
+    const { dir, config } = project({
+      "src/a/one.tsx": source(trans("One"), trans("Shared")),
+      "src/b/two.tsx": source(trans("Two"), trans("Shared")),
+      "src/c/three.tsx": source(trans("Shared"), trans("Three")),
+    });
+    runExtract(config, dir);
+    const full = readFile(dir, "i18n/messages.json");
+
+    // Nothing in the code changes; only how extract is run.
+    runExtract(config, dir, { include: ["src/a/**"] });
+    expect(readFile(dir, "i18n/messages.json")).toBe(full);
+    runExtract(config, dir, { include: ["src/c/**"] });
+    expect(readFile(dir, "i18n/messages.json")).toBe(full);
+    runExtract(config, dir, { exclude: ["src/b/**"] });
+    expect(readFile(dir, "i18n/messages.json")).toBe(full);
+    runExtract(config, dir);
+    expect(readFile(dir, "i18n/messages.json")).toBe(full);
   });
 });
 

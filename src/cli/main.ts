@@ -74,7 +74,7 @@ export const HELP = `glotforge — keyless, source-language-in-code translation 
 Commands:
   init        Scaffold ${CONFIG_FILE} and the catalog directory
   extract     Scan source, reconcile messages.json, prune orphaned translations
-  translate   Fill missing catalog entries via the Claude API (thinking on by default)
+  translate   Fill missing catalog entries with the configured model (Claude by default, thinking on)
   voice       Generate spoken audio (+ word timing) for messages marked voice
   status      Per-locale translation and audio coverage
 
@@ -91,7 +91,7 @@ Common flags:
   --thinking                Force thinking ON for all locales this run
   --effort <level>          low | medium | high | xhigh | max
   --model <ref>             Override the configured model for all locales —
-                            "claude-opus-5" or "provider:model"
+                            "claude-opus-5-5" or "provider:model"
                             ("openai:gpt-5.2", "ollama:qwen3", ...)
 
 Per-locale defaults live in i18n.config.json under translation.overrides,
@@ -117,7 +117,7 @@ const CONFIG_TEMPLATE = {
   exclude: [],
   catalogDir: "i18n",
   translation: {
-    model: "claude-opus-5",
+    model: "claude-opus-5-5",
     batchSize: 20,
     appContext:
       "Describe the app here — audience, tone, and domain terms. This text is included in every translation prompt.",

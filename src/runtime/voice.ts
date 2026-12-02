@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { hashMessage } from "../shared/hash";
+import type { WordSpan } from "../shared/speech";
 import type { VoiceClip, VoiceEntry, VoiceManifest } from "../shared/types";
 import { useI18n } from "./context";
 
@@ -123,6 +124,67 @@ export function useVoice(
     () => resolveVoice(voiceManifest, ref, { audioBaseUrl, variant: wanted }),
     [ref, wanted, voiceManifest, audioBaseUrl],
   );
+}
+
+const WORD_CHARACTER = /[\p{L}\p{N}]/u;
+
+/**
+ * Where a message's timed words sit in the text it renders, read from the
+ * audio catalog. The voice command recorded each word it timed; finding
+ * those words in the text, in order, gives the page the same word
+ * boundaries the audio was timed with, whatever the visitor's own engine
+ * would have made of the text.
+ *
+ * Returns null when the words do not fit the text exactly: a clip without
+ * word timing, a word that is not there, or letters left over between
+ * words or after the last one (the text changed since the audio was made).
+ */
+export function wordSpansFromClips(
+  text: string,
+  clips: readonly VoiceClip[],
+): WordSpan[] | null {
+  const spans: WordSpan[] = [];
+  let cursor = 0;
+  for (const clip of clips) {
+    if (!clip.words) return null;
+    for (const word of clip.words) {
+      if (!word.text) return null;
+      const start = text.indexOf(word.text, cursor);
+      if (start === -1) return null;
+      // Only spaces and punctuation may lie between one word and the next.
+      if (WORD_CHARACTER.test(text.slice(cursor, start))) return null;
+      cursor = start + word.text.length;
+      spans.push({ text: word.text, start, end: cursor });
+    }
+  }
+  if (!spans.length || WORD_CHARACTER.test(text.slice(cursor))) return null;
+  return spans;
+}
+
+/**
+ * The timed words of one message from an audio catalog, placed in `text`,
+ * or null when the catalog has no word-timed audio that fits it. Every
+ * variant of a message speaks the same words, so any one of them will do;
+ * the preferred one is tried first.
+ */
+export function timedWordSpans(
+  manifest: VoiceManifest | null | undefined,
+  id: string,
+  variant: string | null | undefined,
+  text: string,
+): WordSpan[] | null {
+  const byVariant = manifest?.entries[id];
+  if (!manifest || !byVariant) return null;
+  const names = [
+    ...(variant && byVariant[variant] ? [variant] : []),
+    ...manifest.variants.filter((name) => byVariant[name]),
+    ...Object.keys(byVariant),
+  ];
+  for (const name of new Set(names)) {
+    const spans = wordSpansFromClips(text, byVariant[name].clips);
+    if (spans) return spans;
+  }
+  return null;
 }
 
 export type VoicePlayerStatus = "idle" | "playing" | "paused" | "ended";

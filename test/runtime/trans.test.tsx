@@ -1,13 +1,13 @@
-import { fireEvent, render } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider } from "../../src/runtime/context";
+import { I18nProvider, useI18n } from "../../src/runtime/context";
 import { pseudoize } from "../../src/runtime/pseudo";
 import { Plural, Trans } from "../../src/runtime/trans";
 import { hashMessage } from "../../src/shared/hash";
 import { parseMessage } from "../../src/shared/message";
 import { plainTextOf, splitSentences, splitWords } from "../../src/shared/speech";
-import type { Catalog } from "../../src/shared/types";
+import type { Catalog, VoiceManifest } from "../../src/shared/types";
 import { resetBrowser } from "../helpers/browser";
 
 /**
@@ -539,5 +539,177 @@ describe("word highlighting", () => {
       spans.map((_span, index) => String(index)),
     );
     expect(container.textContent).toBe(translation);
+  });
+
+  describe("with the message's audio loaded", () => {
+    const JAPANESE = "トレーニングへようこそ。次へをクリックしてください。";
+    const SOURCE = "Welcome to the training. Click next to begin.";
+
+    /** An audio catalog whose one message was timed as these words, clip by clip. */
+    function audioFor(id: string, clips: string[][], timed = true): VoiceManifest {
+      return {
+        variants: ["default"],
+        keys: {},
+        entries: {
+          [id]: {
+            default: {
+              voice: "any",
+              format: "MP3",
+              speakingRate: 1,
+              timing: timed ? "align" : "sentence",
+              clips: clips.map((words, index) => ({
+                file: `x-${index}.mp3`,
+                text: words.join(""),
+                durationMs: 1000,
+                ...(timed
+                  ? {
+                      words: words.map((text, n) => ({
+                        text,
+                        startMs: n * 100,
+                        endMs: n * 100 + 100,
+                      })),
+                    }
+                  : {}),
+              })),
+            },
+          },
+        },
+      };
+    }
+
+    function AudioStatus() {
+      return <i data-testid="audio">{useI18n().voiceStatus}</i>;
+    }
+
+    /** Render a message beside a marker that says when the audio catalog has loaded. */
+    function renderWithAudio(
+      locale: string,
+      catalog: Catalog | null,
+      manifest: VoiceManifest,
+      ui: ReactNode,
+    ) {
+      render(
+        <I18nProvider
+          locales={LOCALES}
+          initialLocale={locale}
+          initialCatalog={catalog}
+          loadVoiceManifest={async () => manifest}
+        >
+          <p data-testid="text">{ui}</p>
+          <AudioStatus />
+        </I18nProvider>,
+      );
+      return {
+        text: () => screen.getByTestId("text"),
+        loaded: () =>
+          waitFor(() => expect(screen.getByTestId("audio").textContent).toBe("ready")),
+      };
+    }
+
+    const message = (highlight: number | null = null) => (
+      <Trans id="k1" message={SOURCE} highlight={highlight}>
+        {SOURCE}
+      </Trans>
+    );
+
+    // How this engine cuts the sentence, and how the catalog says the
+    // audio was timed: as if generated on a machine that cuts it differently.
+    const cutHere = splitWords(JAPANESE, "ja-JP").map((word) => word.text);
+    const cutThere = [
+      ["トレーニングへ", "ようこそ。"],
+      ["次へ", "を", "クリック", "してください。"],
+    ];
+
+    it("places the words where the audio was timed, not where this engine would cut them", async () => {
+      expect(cutThere.flat()).not.toEqual(cutHere);
+      const view = renderWithAudio("ja-JP", { k1: JAPANESE }, audioFor("k1", cutThere), message());
+
+      // Before the audio catalog arrives, the page cuts the words itself.
+      expect(wordsByNumber(view.text())).toEqual(cutHere);
+
+      await view.loaded();
+      expect(wordsByNumber(view.text())).toEqual(cutThere.flat());
+      expect(view.text().textContent).toBe(JAPANESE);
+    });
+
+    it("highlights the word the audio means by that number", async () => {
+      const view = renderWithAudio("ja-JP", { k1: JAPANESE }, audioFor("k1", cutThere), message(2));
+      await view.loaded();
+      // Word 2 of the audio is the first word of its second clip.
+      expect(view.text().querySelector("[data-voice-active]")?.textContent).toBe("次へ");
+    });
+
+    it("gives the same result as its own cutting when the two agree", async () => {
+      const words = [
+        ["Welcome", "to", "the", "training."],
+        ["Click", "next", "to", "begin."],
+      ];
+      const view = renderWithAudio("en-US", null, audioFor("k1", words), message());
+      const before = view.text().innerHTML;
+      await view.loaded();
+      expect(view.text().innerHTML).toBe(before);
+      expect(wordsByNumber(view.text())).toEqual(words.flat());
+    });
+
+    it("keeps a timed word whole across an inline element", async () => {
+      const translation = "ガイドは<link>こちら</link>。次へ。";
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: translation },
+        audioFor("k1", [["ガイドは", "こちら。"], ["次へ。"]]),
+        <Trans id="k1" message={"The guide is <link>here</link>. Next."} highlight={1}>
+          The guide is <a href="/guide">here</a>. Next.
+        </Trans>,
+      );
+      await view.loaded();
+      expect(wordsByNumber(view.text())).toEqual(["ガイドは", "こちら。", "次へ。"]);
+      const active = Array.from(view.text().querySelectorAll("[data-voice-active]"));
+      expect(active.map((span) => span.textContent)).toEqual(["こちら", "。"]);
+    });
+
+    it("cuts the words itself when the message has no audio", async () => {
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: JAPANESE },
+        audioFor("another-message", cutThere),
+        message(),
+      );
+      await view.loaded();
+      expect(wordsByNumber(view.text())).toEqual(cutHere);
+    });
+
+    it("cuts the words itself when the audio has no word timing", async () => {
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: JAPANESE },
+        audioFor("k1", cutThere, false),
+        message(),
+      );
+      await view.loaded();
+      expect(wordsByNumber(view.text())).toEqual(cutHere);
+    });
+
+    it("cuts the words itself when the audio was made for different text", async () => {
+      // The translation changed after the audio was generated.
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: JAPANESE },
+        audioFor("k1", [["古い", "文章です。"]]),
+        message(),
+      );
+      await view.loaded();
+      expect(wordsByNumber(view.text())).toEqual(cutHere);
+    });
+
+    it("cuts the words itself when the audio covers only part of the text", async () => {
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: JAPANESE },
+        audioFor("k1", [cutThere[0]]),
+        message(),
+      );
+      await view.loaded();
+      expect(wordsByNumber(view.text())).toEqual(cutHere);
+    });
   });
 });

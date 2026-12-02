@@ -1,7 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { writeCatalog, writeManifest } from "../../src/cli/catalog";
 import { loadConfig } from "../../src/cli/config";
-import { computeStatus, languageLabel, printStatus } from "../../src/cli/status";
+import {
+  baseLanguageLabel,
+  computeStatus,
+  languageLabel,
+  printStatus,
+} from "../../src/cli/status";
 import { writeVoiceManifest } from "../../src/cli/voice-catalog";
 import type { VoiceEntry, VoiceTiming } from "../../src/shared/types";
 import { configFile, makeProject, removeProjects } from "../helpers/project";
@@ -143,6 +148,22 @@ describe("languageLabel", () => {
   it("gives a readable name for a locale", () => {
     expect(languageLabel("es-ES")).toMatch(/Spanish/);
     expect(languageLabel("ja-JP")).toMatch(/Japanese/);
+  });
+});
+
+describe("baseLanguageLabel", () => {
+  it("names the language without its region or script", () => {
+    expect(baseLanguageLabel("en-US")).toBe("English");
+    expect(baseLanguageLabel("en-GB")).toBe("English");
+    expect(baseLanguageLabel("fr-FR")).toBe("French");
+    expect(baseLanguageLabel("pt-BR")).toBe("Portuguese");
+    expect(baseLanguageLabel("zh-Hant-TW")).toBe("Chinese");
+    expect(baseLanguageLabel("ja")).toBe("Japanese");
+  });
+
+  it("gives back what it was handed when that is not a language", () => {
+    expect(baseLanguageLabel("")).toBe("");
+    expect(baseLanguageLabel("not a locale")).toBe("not a locale");
   });
 });
 

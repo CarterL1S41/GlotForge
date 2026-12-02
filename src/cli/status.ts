@@ -74,6 +74,20 @@ export function languageLabel(locale: string): string {
   return safeDisplayNames()?.of(locale) ?? locale;
 }
 
+/**
+ * The plain name of a locale's language, without its region or script:
+ * "fr-FR" -> "French", "en-US" -> "English".
+ */
+export function baseLanguageLabel(locale: string): string {
+  const language = locale.split("-")[0];
+  try {
+    return safeDisplayNames()?.of(language) ?? language;
+  } catch {
+    // Not a language code Intl knows how to name.
+    return language;
+  }
+}
+
 function safeDisplayNames(): Intl.DisplayNames | null {
   try {
     return new Intl.DisplayNames(["en"], { type: "language" });

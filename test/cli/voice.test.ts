@@ -7,6 +7,7 @@ import { audioFingerprint } from "../../src/cli/clip-store";
 import { loadConfig } from "../../src/cli/config";
 import { runVoice, type VoiceOptions } from "../../src/cli/voice";
 import { readVoiceManifest } from "../../src/cli/voice-catalog";
+import { splitSentences } from "../../src/shared/speech";
 import type { Manifest, VoiceEntry } from "../../src/shared/types";
 import { answerSignIn, mp3Ms, mp3Of, testServiceAccount } from "../helpers/google";
 import {
@@ -436,6 +437,68 @@ describe("generating", () => {
     expect(fileExists(made.dir, clipPath("en-US/h1-default-1.mp3"))).toBe(false);
   });
 
+  it("keeps a title and the name after it in one clip", async () => {
+    const made = project(
+      { voices: NEURAL_EN },
+      {
+        h1: {
+          message: "Contact Dr. Smith today. Then call back.",
+          origins: ["src/a.tsx:2"],
+          voice: "intro",
+        },
+      },
+    );
+    const { spoken } = google();
+    await voiceRun(made);
+    expect(spoken).toEqual(["Contact Dr. Smith today.", "Then call back."]);
+    expect(entryOf(made, "en-US", "h1").clips.map((clip) => clip.text)).toEqual([
+      "Contact Dr. Smith today.",
+      "Then call back.",
+    ]);
+  });
+
+  it("keeps a title from the config with the name after it", async () => {
+    const made = project(
+      { voices: NEURAL_EN, titles: ["Lic"] },
+      {
+        h1: {
+          message: "Ask Lic. Ramos today. Then wait.",
+          origins: ["src/a.tsx:2"],
+          voice: "intro",
+        },
+      },
+    );
+    const { spoken } = google();
+    await voiceRun(made);
+    expect(spoken).toEqual(["Ask Lic. Ramos today.", "Then wait."]);
+  });
+
+  it("regenerates only the messages a change to the titles affects", async () => {
+    const message = "Contact Dr. Smith today. Then call back.";
+    const manifest: Manifest = {
+      h1: { message, origins: ["src/a.tsx:2"], voice: "intro" },
+      h2: MANIFEST.h2,
+    };
+    const first = project({ voices: NEURAL_EN }, manifest);
+    const { spoken } = google();
+    await voiceRun(first);
+    expect(spoken).toEqual(["Contact Dr. Smith today.", "Then call back.", THANKS]);
+    clearRequests();
+    spoken.length = 0;
+
+    // With the joining off, the engine's own cutting applies. This engine
+    // ends a sentence after "Dr.", which the engine-boundary tests watch.
+    const engineCut = splitSentences(message, "en-US", []);
+    expect(engineCut.length).toBeGreaterThan(2);
+
+    const second = reconfigure(first, { voices: NEURAL_EN, titles: false });
+    await voiceRun(second);
+    // Only the message with a title is voiced again; "Thank you." is left alone.
+    expect(spoken).toEqual(engineCut);
+    expect(entryOf(second, "en-US", "h1").clips.map((clip) => clip.text)).toEqual(engineCut);
+    expect(logged(/Done: 1\/1 message voices generated/)).toBe(true);
+  });
+
   it("skips a message with no translation yet, and says to translate first", async () => {
     const made = project(
       { voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" } },
@@ -654,6 +717,96 @@ describe("variants", () => {
     expect(fileExists(second.dir, clipPath("en-US/h1-female-0.mp3"))).toBe(true);
     expect(fileExists(second.dir, clipPath("en-US/h1-male-0.mp3"))).toBe(false);
     expect(fileExists(second.dir, clipPath("en-US/h2-male-0.mp3"))).toBe(false);
+  });
+
+  describe("removed from the config", () => {
+    const femaleOnly = { "en-US": { female: "en-US-Neural2-F" } };
+    const maleClips = ["en-US/h1-male-0.mp3", "en-US/h1-male-1.mp3", "en-US/h2-male-0.mp3"];
+
+    /** The audio catalog as it is on disk, not as the config would read it. */
+    const onDisk = (made: Made) =>
+      JSON.parse(fs.readFileSync(path.join(made.dir, "i18n/voice/en-US.json"), "utf8")) as {
+        variants: string[];
+        entries: Record<string, Record<string, unknown>>;
+      };
+
+    async function twoVoicesGenerated() {
+      const first = project({ voices: two });
+      google();
+      await voiceRun(first);
+      clearRequests();
+      return first;
+    }
+
+    it("is dropped from the catalog and its files, even when nothing needs generating", async () => {
+      const second = reconfigure(await twoVoicesGenerated(), { voices: femaleOnly });
+      await voiceRun(second);
+
+      expect(requests).toHaveLength(0);
+      expect(logged("Removed en-US / male, which is no longer in the config (3 clip file(s))")).toBe(
+        true,
+      );
+      expect(logged("Nothing to generate")).toBe(true);
+      // The catalog and the files change together.
+      expect(onDisk(second).variants).toEqual(["female"]);
+      expect(Object.keys(onDisk(second).entries.h1)).toEqual(["female"]);
+      expect(Object.keys(onDisk(second).entries.h2)).toEqual(["female"]);
+      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(false);
+      expect(fileExists(second.dir, clipPath("en-US/h1-female-0.mp3"))).toBe(true);
+    });
+
+    it("is only reported by --dry-run, which changes nothing", async () => {
+      const second = reconfigure(await twoVoicesGenerated(), { voices: femaleOnly });
+      await voiceRun(second, { dryRun: true });
+
+      expect(
+        logged("en-US / male is no longer in the config — its 3 clip file(s) would be removed"),
+      ).toBe(true);
+      expect(onDisk(second).variants).toEqual(["female", "male"]);
+      expect(Object.keys(onDisk(second).entries.h1)).toEqual(["female", "male"]);
+      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(true);
+    });
+
+    it("is listed in the plan and left alone when the prompt is declined", async () => {
+      // The remaining voice changes too, so there is work to confirm.
+      const second = reconfigure(await twoVoicesGenerated(), {
+        voices: { "en-US": { female: "en-US-Neural2-C" } },
+      });
+      prompt.answer = "n";
+      await voiceRun(second, {});
+
+      expect(
+        logged("en-US / male is no longer in the config — its 3 clip file(s) will be removed"),
+      ).toBe(true);
+      expect(logged("nothing was generated or spent")).toBe(true);
+      expect(requests).toHaveLength(0);
+      expect(onDisk(second).variants).toEqual(["female", "male"]);
+      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(true);
+    });
+
+    it("is removed once the prompt is accepted", async () => {
+      const second = reconfigure(await twoVoicesGenerated(), {
+        voices: { "en-US": { female: "en-US-Neural2-C" } },
+      });
+      await voiceRun(second, {});
+
+      expect(synthesized()).toHaveLength(3);
+      expect(onDisk(second).variants).toEqual(["female"]);
+      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(false);
+    });
+
+    it("leaves a --dry-run with work to do just as harmless", async () => {
+      const second = reconfigure(await twoVoicesGenerated(), {
+        voices: { "en-US": { female: "en-US-Neural2-C" } },
+      });
+      await voiceRun(second, { dryRun: true });
+
+      expect(
+        logged("en-US / male is no longer in the config — its 3 clip file(s) would be removed"),
+      ).toBe(true);
+      expect(requests).toHaveLength(0);
+      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(true);
+    });
   });
 });
 
@@ -882,6 +1035,34 @@ describe("bucket storage", () => {
     );
     expect(logged(/note: 3 replaced clip file\(s\) stay in gs:\/\/my-audio\/i18n/)).toBe(true);
     expect(logged('"glotforge voice --prune" removes them')).toBe(true);
+  });
+
+  it("drops a removed variant from the catalog and leaves its files for --prune", async () => {
+    const first = project(
+      bucketVoice({ voices: { "en-US": { female: "en-US-Neural2-F", male: "en-US-Neural2-D" } } }),
+    );
+    const objects = bucket();
+    google();
+    await voiceRun(first);
+    expect(objects.size).toBe(6);
+    clearRequests();
+
+    const second = reconfigure(
+      first,
+      bucketVoice({ voices: { "en-US": { female: "en-US-Neural2-F" } } }),
+    );
+    await voiceRun(second);
+
+    expect(logged("en-US / male is no longer in the config — dropped from the catalog")).toBe(true);
+    expect(logged('stay in gs://my-audio/i18n until "glotforge voice --prune"')).toBe(true);
+    // Nothing is deleted from a bucket by a run that generates nothing.
+    expect(objects.size).toBe(6);
+    expect(requests).toHaveLength(0);
+    const catalog = JSON.parse(
+      fs.readFileSync(path.join(second.dir, "i18n/voice/en-US.json"), "utf8"),
+    ) as { variants: string[]; entries: Record<string, Record<string, unknown>> };
+    expect(catalog.variants).toEqual(["female"]);
+    expect(Object.keys(catalog.entries.h1)).toEqual(["female"]);
   });
 
   describe("--prune", () => {

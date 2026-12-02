@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { parseMessage } from "../../src/shared/message";
 import {
+  SENTENCE_TITLES,
+  normalizeTitle,
   normalizeWord,
   plainTextOf,
   splitSentences,
@@ -121,6 +123,166 @@ describe("splitSentences", () => {
       const joined = splitSentences(sample, locale).join("").replace(/\s+/g, "");
       expect(joined).toBe(sample.replace(/\s+/g, ""));
     }
+  });
+});
+
+describe("splitSentences around titles", () => {
+  it("keeps a title with the name that follows it", () => {
+    expect(splitSentences("Contact Dr. Smith today. Then call back.", "en-US")).toEqual([
+      "Contact Dr. Smith today.",
+      "Then call back.",
+    ]);
+    expect(splitSentences("Dr. Smith is in. Please wait.", "en-US")).toEqual([
+      "Dr. Smith is in.",
+      "Please wait.",
+    ]);
+  });
+
+  it.each([["Dr."], ["Mr."], ["Mrs."], ["Ms."], ["Mx."], ["Prof."], ["St."], ["Mt."], ["Rev."]])(
+    "keeps %s with what follows",
+    (title) => {
+      expect(splitSentences(`Ask ${title} Lee now. Then wait.`, "en-US")).toEqual([
+        `Ask ${title} Lee now.`,
+        "Then wait.",
+      ]);
+    },
+  );
+
+  it.each([
+    ["es-ES", "Hable con la Sra. García hoy. Luego llame.", "Hable con la Sra. García hoy."],
+    ["es-ES", "Pregunte al Sr. Ruiz. Gracias.", "Pregunte al Sr. Ruiz."],
+    ["pt-PT", "Fale com a Dra. Silva. Obrigado.", "Fale com a Dra. Silva."],
+    ["fr-FR", "Demandez au Prof. Martin. Merci.", "Demandez au Prof. Martin."],
+    ["de-DE", "Bitte fragen Sie Hr. Meier. Danke.", "Bitte fragen Sie Hr. Meier."],
+    ["it-IT", "Chieda al Dott. Rossi. Grazie.", "Chieda al Dott. Rossi."],
+  ])("keeps a title with its name in %s", (locale, text, first) => {
+    const sentences = splitSentences(text, locale);
+    expect(sentences).toHaveLength(2);
+    expect(sentences[0]).toBe(first);
+  });
+
+  it("keeps two titles in a row with the name", () => {
+    expect(splitSentences("Prof. Dr. Schmidt kommt gleich. Bitte warten.", "de-DE")).toEqual([
+      "Prof. Dr. Schmidt kommt gleich.",
+      "Bitte warten.",
+    ]);
+  });
+
+  it("matches a title whatever its letter case", () => {
+    expect(splitSentences("SEE DR. SMITH. THEN WAIT.", "en-US")).toEqual([
+      "SEE DR. SMITH.",
+      "THEN WAIT.",
+    ]);
+  });
+
+  it("leaves a title that ends the text alone", () => {
+    expect(splitSentences("Please ask for the Dr.", "en-US")).toEqual(["Please ask for the Dr."]);
+  });
+
+  it("still splits after an ordinary short word", () => {
+    expect(splitSentences("Click OK. Then wait.", "en-US")).toEqual(["Click OK.", "Then wait."]);
+    expect(splitSentences("Go to step B. Then stop.", "en-US")).toEqual([
+      "Go to step B.",
+      "Then stop.",
+    ]);
+  });
+
+  it("joins the same way when the engine has no segmenter", () => {
+    const intl = Intl as unknown as { Segmenter?: unknown };
+    const original = intl.Segmenter;
+    intl.Segmenter = undefined;
+    try {
+      expect(splitSentences("Contact Dr. Smith today. Then call back.", "en-US")).toEqual([
+        "Contact Dr. Smith today.",
+        "Then call back.",
+      ]);
+    } finally {
+      intl.Segmenter = original;
+    }
+  });
+
+  it("loses no text", () => {
+    const text = "Ask Mr. Lee and Mrs. Lee. Then see Dr. Wu.";
+    expect(splitSentences(text, "en-US").join(" ")).toBe(text);
+    expect(splitSentences(text, "en-US", []).join(" ")).toBe(text);
+  });
+});
+
+describe("splitSentences with titles of your own", () => {
+  /** Run on the plain end-punctuation rule, which cuts the same on every engine. */
+  function onPlainRule<T>(run: () => T): T {
+    const intl = Intl as unknown as { Segmenter?: unknown };
+    const original = intl.Segmenter;
+    intl.Segmenter = undefined;
+    try {
+      return run();
+    } finally {
+      intl.Segmenter = original;
+    }
+  }
+
+  const LICENCIADO = "Hable con el Lic. Ramos hoy. Luego espere.";
+  const DOCTOR = "Contact Dr. Smith today. Then call back.";
+
+  it("lists the built-in titles in lower case, without full stops", () => {
+    expect(SENTENCE_TITLES.length).toBeGreaterThan(10);
+    for (const title of SENTENCE_TITLES) expect(title).toMatch(/^\p{Ll}+$/u);
+    expect(new Set(SENTENCE_TITLES).size).toBe(SENTENCE_TITLES.length);
+  });
+
+  it("does not know a title it was never given", () => {
+    expect(onPlainRule(() => splitSentences(LICENCIADO, "es-MX"))).toEqual([
+      "Hable con el Lic.",
+      "Ramos hoy.",
+      "Luego espere.",
+    ]);
+  });
+
+  it("keeps an added title with its name", () => {
+    const titles = [...SENTENCE_TITLES, "lic"];
+    expect(splitSentences(LICENCIADO, "es-MX", titles)).toEqual([
+      "Hable con el Lic. Ramos hoy.",
+      "Luego espere.",
+    ]);
+    // The built-in ones still apply.
+    expect(splitSentences(DOCTOR, "en-US", titles)).toEqual([
+      "Contact Dr. Smith today.",
+      "Then call back.",
+    ]);
+  });
+
+  it("accepts a title written with capitals or its full stop", () => {
+    expect(splitSentences(LICENCIADO, "es-MX", ["LIC."])).toHaveLength(2);
+    expect(splitSentences(LICENCIADO, "es-MX", [" Lic "])).toHaveLength(2);
+  });
+
+  it("uses only the titles it is given", () => {
+    expect(onPlainRule(() => splitSentences(DOCTOR, "en-US", ["lic"]))).toEqual([
+      "Contact Dr.",
+      "Smith today.",
+      "Then call back.",
+    ]);
+  });
+
+  it("joins nothing when given no titles", () => {
+    expect(onPlainRule(() => splitSentences(DOCTOR, "en-US", []))).toEqual([
+      "Contact Dr.",
+      "Smith today.",
+      "Then call back.",
+    ]);
+  });
+});
+
+describe("normalizeTitle", () => {
+  it.each([
+    ["Dr", "dr"],
+    ["Dr.", "dr"],
+    ["  LIC.  ", "lic"],
+    ["Mtro..", "mtro"],
+    ["", ""],
+    [".", ""],
+  ])("turns %j into %j", (title, expected) => {
+    expect(normalizeTitle(title)).toBe(expected);
   });
 });
 
@@ -328,8 +490,9 @@ describe("engine boundaries (a failure means the engine's language data changed)
   });
 
   it("sentence boundaries around an abbreviation are what they were", () => {
+    // With no titles to join on, this is the engine's own cutting.
     expect(
-      splitSentences("Dr. Smith arrived at 3 p.m. He sat down. See p. 4 for more.", "en-US"),
+      splitSentences("Dr. Smith arrived at 3 p.m. He sat down. See p. 4 for more.", "en-US", []),
     ).toMatchInlineSnapshot(`
       [
         "Dr.",

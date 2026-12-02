@@ -150,8 +150,8 @@ export interface I18nConfig {
   translation?: {
     /**
      * Model reference: "model" or "provider:model". A bare id uses the
-     * anthropic provider ("claude-opus-5" == "anthropic:claude-opus-5").
-     * Default "claude-opus-5".
+     * anthropic provider ("claude-opus-5-5" == "anthropic:claude-opus-5-5").
+     * Default "claude-opus-5-5".
      */
     model?: string;
     /** Reasoning/extended thinking for translation requests. Default true. */
@@ -200,10 +200,15 @@ export interface I18nConfig {
      *   "models": { "openai:gpt-5.2": { "inputPerMTok": 1.25, "outputPerMTok": 10 } }
      * Anthropic models ship with built-in pricing; anything else without an
      * entry here estimates at $0 with a warning.
+     *
+     * `tokenizer` names the measured tokenizer the estimate weighs the
+     * target language with, for a model GlotForge cannot place by itself
+     * ("claude-opus-5-5", "claude-haiku-4-5", "o200k_base",
+     * "gemini-3.8-flash"). Without it such a model gets the average of them.
      */
     models?: Record<
       string,
-      { inputPerMTok: number; outputPerMTok: number; label?: string }
+      { inputPerMTok: number; outputPerMTok: number; label?: string; tokenizer?: string }
     >;
     /** Messages per API request. Default 20. */
     batchSize?: number;
@@ -325,6 +330,20 @@ export interface I18nConfig {
      */
     clips?: "sentence" | "message";
     /**
+     * Titles that keep a sentence together when `clips` is "sentence". A
+     * full stop after a title and before a capitalised name ("Dr. Smith")
+     * reads as the end of a sentence, which would give "Dr." a clip of its
+     * own. Common titles in English, Spanish, Portuguese, French, German
+     * and Italian are built in. Write titles without the full stop; letter
+     * case does not matter.
+     *   ["Lic", "Mtro"]            — the built-in titles plus these
+     *   { "only": ["Dr", "Lic"] }  — just these
+     *   false                      — no joining; sentences are cut as the
+     *                                engine cuts them
+     * Changing it regenerates the messages it affects on the next `voice` run.
+     */
+    titles?: string[] | false | { only: string[] };
+    /**
      * Directory the clip files are written to, relative to the app root.
      * Default "public/audio/i18n" so a Next.js app serves them at
      * /audio/i18n — the provider's `audioBaseUrl` default.
@@ -391,7 +410,9 @@ export interface I18nConfig {
 export interface ResolvedConfig
   extends Required<Omit<I18nConfig, "translation" | "voice">> {
   translation: Required<NonNullable<I18nConfig["translation"]>>;
-  voice: Omit<Required<NonNullable<I18nConfig["voice"]>>, "voices" | "storage"> & {
+  voice: Omit<Required<NonNullable<I18nConfig["voice"]>>, "voices" | "storage" | "titles"> & {
+    /** Normalized: the titles that keep a sentence together, lower case, no full stop. Empty when off. */
+    titles: string[];
     /** Normalized: locale -> variant name -> voice with its model, style and API, config order kept. */
     voices: Record<string, Record<string, ResolvedVoice>>;
     /** Normalized: a bucket carries its prefix (no leading or trailing slash) and Cache-Control. */

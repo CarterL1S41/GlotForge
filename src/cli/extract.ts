@@ -43,6 +43,16 @@ const ALWAYS_SKIP_DIRS = new Set([
   "coverage",
 ]);
 
+/** Order two "path:line" origins by path, then by line as a number. */
+function compareOrigins(a: string, b: string): number {
+  const cutA = a.lastIndexOf(":");
+  const cutB = b.lastIndexOf(":");
+  const fileA = a.slice(0, cutA);
+  const fileB = b.slice(0, cutB);
+  if (fileA !== fileB) return fileA < fileB ? -1 : 1;
+  return Number(a.slice(cutA + 1)) - Number(b.slice(cutB + 1));
+}
+
 function walkFiles(root: string): string[] {
   const found: string[] = [];
   const visit = (dir: string) => {
@@ -182,6 +192,10 @@ export function runExtract(
 
   const added = Object.keys(next).filter((hash) => !previous[hash]);
   const removed = Object.keys(previous).filter((hash) => !next[hash]);
+
+  // Origins in a fixed order, so the manifest depends only on the code and
+  // not on the order files were listed in or on which runs were scoped.
+  for (const entry of Object.values(next)) entry.origins.sort(compareOrigins);
 
   writeManifest(config, cwd, next);
 

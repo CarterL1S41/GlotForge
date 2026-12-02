@@ -3,7 +3,8 @@
  *
  *   no-bare-text      bare JSX text (and watched attributes like placeholder/
  *                     aria-label) must go through <Trans> / t — untranslated
- *                     UI text cannot merge.
+ *                     UI text cannot merge. A string written in braces
+ *                     counts too, directly or behind ?:, ||, ?? and &&.
  *   no-block-in-trans <Trans> is for chunks, not layout: block-level elements
  *                     (div/p/section/...) and nested <Trans> are errors.
  *
@@ -93,6 +94,49 @@ function hasLetters(text: string): boolean {
   return /\p{L}/u.test(text);
 }
 
+/**
+ * The strings an expression can turn out to be, as they are written:
+ * a string or an untagged template, and those reached through ?:, ||, ??
+ * and &&. `cond ? "Open" : "Closed"` has two; `t("Open")` has none.
+ */
+function stringLeaves(
+  node: EstreeNode | null | undefined,
+  leaves: EstreeNode[] = [],
+): EstreeNode[] {
+  if (!node) return leaves;
+  switch (node.type) {
+    case "Literal":
+      if (typeof node.value === "string") leaves.push(node);
+      break;
+    case "TemplateLiteral":
+      leaves.push(node);
+      break;
+    case "ConditionalExpression":
+      stringLeaves(node.consequent as EstreeNode, leaves);
+      stringLeaves(node.alternate as EstreeNode, leaves);
+      break;
+    case "LogicalExpression":
+      // `a && "text"` renders the right side; `a || "text"` and
+      // `a ?? "text"` can render either.
+      if (node.operator !== "&&") stringLeaves(node.left as EstreeNode, leaves);
+      stringLeaves(node.right as EstreeNode, leaves);
+      break;
+    case "TSAsExpression":
+    case "TSSatisfiesExpression":
+    case "TSNonNullExpression":
+      stringLeaves(node.expression as EstreeNode, leaves);
+      break;
+  }
+  return leaves;
+}
+
+/** The text of a string or of a template's written parts. */
+function leafText(leaf: EstreeNode): string {
+  if (leaf.type === "Literal") return String(leaf.value ?? "");
+  const quasis = (leaf.quasis ?? []) as EstreeNode[];
+  return quasis.map((q) => (q.value as { raw?: string })?.raw ?? "").join("");
+}
+
 const noBareText: RuleModule = {
   meta: {
     type: "problem",
@@ -115,6 +159,8 @@ const noBareText: RuleModule = {
         "Bare text in JSX — wrap it in <Trans> so it can be translated.",
       bareAttribute:
         'User-facing attribute "{{attribute}}" has an untranslated string — use t`...`.',
+      bareExpression:
+        "String in a JSX expression — use t`...` or wrap the text in <Trans> so it can be translated.",
     },
   },
   create(context) {
@@ -125,6 +171,12 @@ const noBareText: RuleModule = {
     const attributes = new Set(options.attributes ?? DEFAULT_ATTRIBUTES);
     const allowed = new Set(options.allowedStrings ?? []);
 
+    /** A written string that would reach the screen untranslated. */
+    const untranslated = (leaf: EstreeNode): boolean => {
+      const text = leafText(leaf);
+      return hasLetters(text) && !allowed.has(text.trim());
+    };
+
     return {
       JSXText(node) {
         const text = String(node.value ?? "");
@@ -132,6 +184,17 @@ const noBareText: RuleModule = {
         if (allowed.has(text.trim())) return;
         if (hasAncestorTrans(node)) return;
         context.report({ node, messageId: "bareText" });
+      },
+      JSXExpressionContainer(node) {
+        // Only an expression rendered as text: a child of an element or a
+        // fragment. An attribute's expression is handled with its attribute.
+        const parent = node.parent;
+        if (!parent || (parent.type !== "JSXElement" && parent.type !== "JSXFragment")) return;
+        // Inside <Trans> a string in braces is extracted as literal text.
+        if (hasAncestorTrans(node)) return;
+        for (const leaf of stringLeaves(node.expression as EstreeNode)) {
+          if (untranslated(leaf)) context.report({ node: leaf, messageId: "bareExpression" });
+        }
       },
       JSXAttribute(node) {
         const name = node.name as EstreeNode | undefined;
@@ -144,26 +207,16 @@ const noBareText: RuleModule = {
           value = value.expression as EstreeNode;
         }
         if (!value) return;
-        const report = () =>
-          context.report({
-            node,
-            messageId: "bareAttribute",
-            data: { attribute: attrName },
-          });
-        if (value.type === "Literal" && typeof value.value === "string") {
-          if (hasLetters(value.value) && !allowed.has(value.value.trim())) {
-            report();
+        // t`...` arrives as a TaggedTemplateExpression and t("...") as a
+        // call, so neither is a leaf here.
+        for (const leaf of stringLeaves(value)) {
+          if (untranslated(leaf)) {
+            context.report({
+              node: leaf,
+              messageId: "bareAttribute",
+              data: { attribute: attrName },
+            });
           }
-          return;
-        }
-        if (value.type === "TemplateLiteral") {
-          // An UNtagged template — t`...` arrives as TaggedTemplateExpression
-          // and is fine.
-          const quasis = (value.quasis ?? []) as EstreeNode[];
-          const raw = quasis
-            .map((q) => ((q.value as { raw?: string })?.raw ?? ""))
-            .join("");
-          if (hasLetters(raw)) report();
         }
       },
     };
@@ -206,10 +259,14 @@ const noBlockInTrans: RuleModule = {
   },
 };
 
+// The package's own version, read where it is kept, so the plugin never
+// reports a stale one.
+const { version } = require("../../package.json") as { version: string };
+
 const plugin = {
   meta: {
     name: "glotforge",
-    version: "1.1.0",
+    version,
   },
   rules: {
     "no-bare-text": noBareText,

@@ -1,0 +1,833 @@
+{
+  "tokenizer": "o200k_base",
+  "provider": "openai",
+  "countedWith": "o200k_base",
+  "models": [
+    "o200k_base"
+  ],
+  "source": "FLORES-200, dev + devtest",
+  "sentences": 2009,
+  "chunkSentences": 250,
+  "overheadPerRequest": 0,
+  "unit": "chars are UTF-16 code units (JavaScript string length), newlines between sentences included",
+  "measured": "2026-12-02",
+  "script": 1,
+  "languages": {
+    "ace_Arab": {
+      "chars": 219464,
+      "tokens": 136618
+    },
+    "ace_Latn": {
+      "chars": 278512,
+      "tokens": 94716
+    },
+    "acm_Arab": {
+      "chars": 223971,
+      "tokens": 72650
+    },
+    "acq_Arab": {
+      "chars": 226390,
+      "tokens": 72858
+    },
+    "aeb_Arab": {
+      "chars": 221007,
+      "tokens": 74664
+    },
+    "afr_Latn": {
+      "chars": 274520,
+      "tokens": 74773
+    },
+    "ajp_Arab": {
+      "chars": 214642,
+      "tokens": 70313
+    },
+    "aka_Latn": {
+      "chars": 259727,
+      "tokens": 109253
+    },
+    "als_Latn": {
+      "chars": 289959,
+      "tokens": 96024
+    },
+    "amh_Ethi": {
+      "chars": 174258,
+      "tokens": 307278
+    },
+    "apc_Arab": {
+      "chars": 213226,
+      "tokens": 70843
+    },
+    "arb_Arab": {
+      "chars": 228913,
+      "tokens": 72448
+    },
+    "arb_Latn": {
+      "chars": 302331,
+      "tokens": 117917
+    },
+    "ars_Arab": {
+      "chars": 229152,
+      "tokens": 72683
+    },
+    "ary_Arab": {
+      "chars": 223525,
+      "tokens": 77886
+    },
+    "arz_Arab": {
+      "chars": 223934,
+      "tokens": 73802
+    },
+    "asm_Beng": {
+      "chars": 248973,
+      "tokens": 104796
+    },
+    "ast_Latn": {
+      "chars": 267346,
+      "tokens": 74362
+    },
+    "awa_Deva": {
+      "chars": 252963,
+      "tokens": 89646
+    },
+    "ayr_Latn": {
+      "chars": 271922,
+      "tokens": 101430
+    },
+    "azb_Arab": {
+      "chars": 230346,
+      "tokens": 97563
+    },
+    "azj_Latn": {
+      "chars": 282570,
+      "tokens": 89773
+    },
+    "bak_Cyrl": {
+      "chars": 262545,
+      "tokens": 91744
+    },
+    "bam_Latn": {
+      "chars": 249070,
+      "tokens": 106959
+    },
+    "ban_Latn": {
+      "chars": 287678,
+      "tokens": 83006
+    },
+    "bel_Cyrl": {
+      "chars": 293459,
+      "tokens": 104902
+    },
+    "bem_Latn": {
+      "chars": 318143,
+      "tokens": 102116
+    },
+    "ben_Beng": {
+      "chars": 254317,
+      "tokens": 89305
+    },
+    "bho_Deva": {
+      "chars": 252361,
+      "tokens": 92714
+    },
+    "bjn_Arab": {
+      "chars": 240271,
+      "tokens": 133174
+    },
+    "bjn_Latn": {
+      "chars": 272234,
+      "tokens": 75789
+    },
+    "bod_Tibt": {
+      "chars": 291580,
+      "tokens": 427148
+    },
+    "bos_Latn": {
+      "chars": 260752,
+      "tokens": 78640
+    },
+    "bug_Latn": {
+      "chars": 275689,
+      "tokens": 92015
+    },
+    "bul_Cyrl": {
+      "chars": 270620,
+      "tokens": 89882
+    },
+    "cat_Latn": {
+      "chars": 285843,
+      "tokens": 77530
+    },
+    "ceb_Latn": {
+      "chars": 310915,
+      "tokens": 87554
+    },
+    "ces_Latn": {
+      "chars": 251072,
+      "tokens": 83712
+    },
+    "cjk_Latn": {
+      "chars": 277092,
+      "tokens": 91626
+    },
+    "ckb_Arab": {
+      "chars": 251835,
+      "tokens": 144845
+    },
+    "crh_Latn": {
+      "chars": 265759,
+      "tokens": 90493
+    },
+    "cym_Latn": {
+      "chars": 276941,
+      "tokens": 90765
+    },
+    "dan_Latn": {
+      "chars": 266743,
+      "tokens": 73104
+    },
+    "deu_Latn": {
+      "chars": 302367,
+      "tokens": 68526
+    },
+    "dik_Latn": {
+      "chars": 221919,
+      "tokens": 98006
+    },
+    "dyu_Latn": {
+      "chars": 261265,
+      "tokens": 97082
+    },
+    "dzo_Tibt": {
+      "chars": 323561,
+      "tokens": 477978
+    },
+    "ell_Grek": {
+      "chars": 310149,
+      "tokens": 112054
+    },
+    "eng_Latn": {
+      "chars": 259160,
+      "tokens": 52421
+    },
+    "epo_Latn": {
+      "chars": 258502,
+      "tokens": 80246
+    },
+    "est_Latn": {
+      "chars": 254528,
+      "tokens": 78146
+    },
+    "eus_Latn": {
+      "chars": 275438,
+      "tokens": 84175
+    },
+    "ewe_Latn": {
+      "chars": 252062,
+      "tokens": 123762
+    },
+    "fao_Latn": {
+      "chars": 263777,
+      "tokens": 86321
+    },
+    "fij_Latn": {
+      "chars": 303393,
+      "tokens": 96477
+    },
+    "fin_Latn": {
+      "chars": 276092,
+      "tokens": 81788
+    },
+    "fon_Latn": {
+      "chars": 265347,
+      "tokens": 150822
+    },
+    "fra_Latn": {
+      "chars": 308479,
+      "tokens": 71253
+    },
+    "fur_Latn": {
+      "chars": 284078,
+      "tokens": 90687
+    },
+    "fuv_Latn": {
+      "chars": 242174,
+      "tokens": 84286
+    },
+    "gaz_Latn": {
+      "chars": 307178,
+      "tokens": 98629
+    },
+    "gla_Latn": {
+      "chars": 320203,
+      "tokens": 104270
+    },
+    "gle_Latn": {
+      "chars": 299797,
+      "tokens": 97015
+    },
+    "glg_Latn": {
+      "chars": 286710,
+      "tokens": 69730
+    },
+    "grn_Latn": {
+      "chars": 261946,
+      "tokens": 93354
+    },
+    "guj_Gujr": {
+      "chars": 248711,
+      "tokens": 93853
+    },
+    "hat_Latn": {
+      "chars": 238866,
+      "tokens": 73973
+    },
+    "hau_Latn": {
+      "chars": 276655,
+      "tokens": 81495
+    },
+    "heb_Hebr": {
+      "chars": 201555,
+      "tokens": 77799
+    },
+    "hin_Deva": {
+      "chars": 258462,
+      "tokens": 82591
+    },
+    "hne_Deva": {
+      "chars": 250194,
+      "tokens": 91211
+    },
+    "hrv_Latn": {
+      "chars": 255004,
+      "tokens": 77847
+    },
+    "hun_Latn": {
+      "chars": 272665,
+      "tokens": 93739
+    },
+    "hye_Armn": {
+      "chars": 287545,
+      "tokens": 94032
+    },
+    "ibo_Latn": {
+      "chars": 263244,
+      "tokens": 86765
+    },
+    "ilo_Latn": {
+      "chars": 313350,
+      "tokens": 96523
+    },
+    "ind_Latn": {
+      "chars": 280778,
+      "tokens": 65204
+    },
+    "isl_Latn": {
+      "chars": 255915,
+      "tokens": 84326
+    },
+    "ita_Latn": {
+      "chars": 305228,
+      "tokens": 76654
+    },
+    "jav_Latn": {
+      "chars": 269300,
+      "tokens": 71793
+    },
+    "jpn_Jpan": {
+      "chars": 113601,
+      "tokens": 86987
+    },
+    "kab_Latn": {
+      "chars": 256713,
+      "tokens": 112193
+    },
+    "kac_Latn": {
+      "chars": 330676,
+      "tokens": 110841
+    },
+    "kam_Latn": {
+      "chars": 253005,
+      "tokens": 95365
+    },
+    "kan_Knda": {
+      "chars": 272103,
+      "tokens": 104189
+    },
+    "kas_Arab": {
+      "chars": 248301,
+      "tokens": 135668
+    },
+    "kas_Deva": {
+      "chars": 249137,
+      "tokens": 116916
+    },
+    "kat_Geor": {
+      "chars": 283875,
+      "tokens": 93913
+    },
+    "kaz_Cyrl": {
+      "chars": 266092,
+      "tokens": 83106
+    },
+    "kbp_Latn": {
+      "chars": 282090,
+      "tokens": 205722
+    },
+    "kea_Latn": {
+      "chars": 257328,
+      "tokens": 81044
+    },
+    "khk_Cyrl": {
+      "chars": 270517,
+      "tokens": 98979
+    },
+    "khm_Khmr": {
+      "chars": 305974,
+      "tokens": 175336
+    },
+    "kik_Latn": {
+      "chars": 302627,
+      "tokens": 137231
+    },
+    "kin_Latn": {
+      "chars": 288218,
+      "tokens": 90073
+    },
+    "kir_Cyrl": {
+      "chars": 265496,
+      "tokens": 87250
+    },
+    "kmb_Latn": {
+      "chars": 286790,
+      "tokens": 95961
+    },
+    "kmr_Latn": {
+      "chars": 257916,
+      "tokens": 105868
+    },
+    "knc_Arab": {
+      "chars": 228428,
+      "tokens": 145023
+    },
+    "knc_Latn": {
+      "chars": 273107,
+      "tokens": 110982
+    },
+    "kon_Latn": {
+      "chars": 294824,
+      "tokens": 92186
+    },
+    "kor_Hang": {
+      "chars": 130976,
+      "tokens": 77172
+    },
+    "lao_Laoo": {
+      "chars": 257352,
+      "tokens": 432208
+    },
+    "lij_Latn": {
+      "chars": 286070,
+      "tokens": 94646
+    },
+    "lim_Latn": {
+      "chars": 269286,
+      "tokens": 83525
+    },
+    "lin_Latn": {
+      "chars": 279573,
+      "tokens": 84765
+    },
+    "lit_Latn": {
+      "chars": 258243,
+      "tokens": 88649
+    },
+    "lmo_Latn": {
+      "chars": 278234,
+      "tokens": 96356
+    },
+    "ltg_Latn": {
+      "chars": 256006,
+      "tokens": 99162
+    },
+    "ltz_Latn": {
+      "chars": 290156,
+      "tokens": 87496
+    },
+    "lua_Latn": {
+      "chars": 279822,
+      "tokens": 88522
+    },
+    "lug_Latn": {
+      "chars": 265127,
+      "tokens": 87112
+    },
+    "luo_Latn": {
+      "chars": 271158,
+      "tokens": 88094
+    },
+    "lus_Latn": {
+      "chars": 284955,
+      "tokens": 94908
+    },
+    "lvs_Latn": {
+      "chars": 264378,
+      "tokens": 95487
+    },
+    "mag_Deva": {
+      "chars": 249099,
+      "tokens": 89809
+    },
+    "mai_Deva": {
+      "chars": 254211,
+      "tokens": 92069
+    },
+    "mal_Mlym": {
+      "chars": 293438,
+      "tokens": 102492
+    },
+    "mar_Deva": {
+      "chars": 261170,
+      "tokens": 95542
+    },
+    "min_Arab": {
+      "chars": 247578,
+      "tokens": 138287
+    },
+    "min_Latn": {
+      "chars": 276437,
+      "tokens": 81173
+    },
+    "mkd_Cyrl": {
+      "chars": 270368,
+      "tokens": 93296
+    },
+    "mlt_Latn": {
+      "chars": 286511,
+      "tokens": 97473
+    },
+    "mni_Beng": {
+      "chars": 267953,
+      "tokens": 160594
+    },
+    "mos_Latn": {
+      "chars": 247507,
+      "tokens": 107904
+    },
+    "mri_Latn": {
+      "chars": 287041,
+      "tokens": 95332
+    },
+    "mya_Mymr": {
+      "chars": 320872,
+      "tokens": 166163
+    },
+    "nld_Latn": {
+      "chars": 288655,
+      "tokens": 65183
+    },
+    "nno_Latn": {
+      "chars": 263016,
+      "tokens": 73771
+    },
+    "nob_Latn": {
+      "chars": 261029,
+      "tokens": 70860
+    },
+    "npi_Deva": {
+      "chars": 249693,
+      "tokens": 84716
+    },
+    "nso_Latn": {
+      "chars": 297501,
+      "tokens": 97555
+    },
+    "nus_Latn": {
+      "chars": 280049,
+      "tokens": 169899
+    },
+    "nya_Latn": {
+      "chars": 290688,
+      "tokens": 84782
+    },
+    "oci_Latn": {
+      "chars": 294934,
+      "tokens": 83714
+    },
+    "ory_Orya": {
+      "chars": 265851,
+      "tokens": 261877
+    },
+    "pag_Latn": {
+      "chars": 258132,
+      "tokens": 75532
+    },
+    "pan_Guru": {
+      "chars": 261829,
+      "tokens": 137176
+    },
+    "pap_Latn": {
+      "chars": 273269,
+      "tokens": 83022
+    },
+    "pbt_Arab": {
+      "chars": 246712,
+      "tokens": 91957
+    },
+    "pes_Arab": {
+      "chars": 244850,
+      "tokens": 80436
+    },
+    "plt_Latn": {
+      "chars": 316898,
+      "tokens": 94054
+    },
+    "pol_Latn": {
+      "chars": 274960,
+      "tokens": 85914
+    },
+    "por_Latn": {
+      "chars": 281580,
+      "tokens": 64248
+    },
+    "prs_Arab": {
+      "chars": 237951,
+      "tokens": 77271
+    },
+    "quy_Latn": {
+      "chars": 276767,
+      "tokens": 95770
+    },
+    "ron_Latn": {
+      "chars": 291707,
+      "tokens": 85444
+    },
+    "run_Latn": {
+      "chars": 289025,
+      "tokens": 93094
+    },
+    "rus_Cyrl": {
+      "chars": 282198,
+      "tokens": 74787
+    },
+    "sag_Latn": {
+      "chars": 281347,
+      "tokens": 95315
+    },
+    "san_Deva": {
+      "chars": 254223,
+      "tokens": 109517
+    },
+    "sat_Olck": {
+      "chars": 274876,
+      "tokens": 720961
+    },
+    "scn_Latn": {
+      "chars": 273175,
+      "tokens": 95152
+    },
+    "shn_Mymr": {
+      "chars": 368887,
+      "tokens": 415327
+    },
+    "sin_Sinh": {
+      "chars": 260379,
+      "tokens": 142668
+    },
+    "slk_Latn": {
+      "chars": 260034,
+      "tokens": 88148
+    },
+    "slv_Latn": {
+      "chars": 258299,
+      "tokens": 79234
+    },
+    "smo_Latn": {
+      "chars": 301257,
+      "tokens": 100776
+    },
+    "sna_Latn": {
+      "chars": 290226,
+      "tokens": 89057
+    },
+    "snd_Arab": {
+      "chars": 234908,
+      "tokens": 89557
+    },
+    "som_Latn": {
+      "chars": 295863,
+      "tokens": 89635
+    },
+    "sot_Latn": {
+      "chars": 312231,
+      "tokens": 96395
+    },
+    "spa_Latn": {
+      "chars": 308274,
+      "tokens": 69000
+    },
+    "srd_Latn": {
+      "chars": 301391,
+      "tokens": 93625
+    },
+    "srp_Cyrl": {
+      "chars": 257311,
+      "tokens": 93383
+    },
+    "ssw_Latn": {
+      "chars": 291618,
+      "tokens": 94374
+    },
+    "sun_Latn": {
+      "chars": 269957,
+      "tokens": 72562
+    },
+    "swe_Latn": {
+      "chars": 260656,
+      "tokens": 70862
+    },
+    "swh_Latn": {
+      "chars": 271782,
+      "tokens": 77782
+    },
+    "szl_Latn": {
+      "chars": 269811,
+      "tokens": 102761
+    },
+    "tam_Taml": {
+      "chars": 302261,
+      "tokens": 103665
+    },
+    "taq_Latn": {
+      "chars": 245719,
+      "tokens": 108938
+    },
+    "taq_Tfng": {
+      "chars": 244270,
+      "tokens": 535284
+    },
+    "tat_Cyrl": {
+      "chars": 262626,
+      "tokens": 91707
+    },
+    "tel_Telu": {
+      "chars": 261706,
+      "tokens": 101613
+    },
+    "tgk_Cyrl": {
+      "chars": 287405,
+      "tokens": 99177
+    },
+    "tgl_Latn": {
+      "chars": 326620,
+      "tokens": 88662
+    },
+    "tha_Thai": {
+      "chars": 248849,
+      "tokens": 103914
+    },
+    "tir_Ethi": {
+      "chars": 178948,
+      "tokens": 314753
+    },
+    "tpi_Latn": {
+      "chars": 331182,
+      "tokens": 93555
+    },
+    "tsn_Latn": {
+      "chars": 322908,
+      "tokens": 100703
+    },
+    "tso_Latn": {
+      "chars": 310424,
+      "tokens": 91305
+    },
+    "tuk_Latn": {
+      "chars": 275162,
+      "tokens": 87207
+    },
+    "tum_Latn": {
+      "chars": 338129,
+      "tokens": 110050
+    },
+    "tur_Latn": {
+      "chars": 266373,
+      "tokens": 74720
+    },
+    "twi_Latn": {
+      "chars": 253406,
+      "tokens": 97353
+    },
+    "tzm_Tfng": {
+      "chars": 231571,
+      "tokens": 530703
+    },
+    "uig_Arab": {
+      "chars": 276099,
+      "tokens": 131770
+    },
+    "ukr_Cyrl": {
+      "chars": 265398,
+      "tokens": 91958
+    },
+    "umb_Latn": {
+      "chars": 262894,
+      "tokens": 92834
+    },
+    "urd_Arab": {
+      "chars": 256550,
+      "tokens": 86965
+    },
+    "uzn_Latn": {
+      "chars": 293136,
+      "tokens": 92927
+    },
+    "vec_Latn": {
+      "chars": 261527,
+      "tokens": 81077
+    },
+    "vie_Latn": {
+      "chars": 272586,
+      "tokens": 77835
+    },
+    "war_Latn": {
+      "chars": 323158,
+      "tokens": 90019
+    },
+    "wol_Latn": {
+      "chars": 249224,
+      "tokens": 90245
+    },
+    "xho_Latn": {
+      "chars": 274890,
+      "tokens": 86113
+    },
+    "ydd_Hebr": {
+      "chars": 278736,
+      "tokens": 106225
+    },
+    "yor_Latn": {
+      "chars": 251222,
+      "tokens": 113896
+    },
+    "yue_Hant": {
+      "chars": 80124,
+      "tokens": 72088
+    },
+    "zho_Hans": {
+      "chars": 87435,
+      "tokens": 65948
+    },
+    "zho_Hant": {
+      "chars": 81874,
+      "tokens": 74367
+    },
+    "zsm_Latn": {
+      "chars": 288881,
+      "tokens": 68167
+    },
+    "zul_Latn": {
+      "chars": 290767,
+      "tokens": 89759
+    }
+  }
+}

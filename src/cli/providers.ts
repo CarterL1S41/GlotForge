@@ -4,7 +4,7 @@
  * only has to turn (system, user, model) into text plus usage numbers.
  *
  * Model references are "provider:model" ("openai:gpt-5.2",
- * "ollama:qwen3"); a bare id ("claude-opus-5") means the anthropic
+ * "ollama:qwen3"); a bare id ("claude-opus-5-5") means the anthropic
  * provider, so existing configs keep working unchanged.
  *
  * Built-ins:
@@ -22,7 +22,7 @@ import { resolveModel, thinkingParam } from "./models";
 export interface ModelRef {
   provider: string;
   model: string;
-  /** The full reference as written ("openai:gpt-5.2" or "claude-opus-5"). */
+  /** The full reference as written ("openai:gpt-5.2" or "claude-opus-5-5"). */
   raw: string;
 }
 
@@ -101,11 +101,13 @@ class AnthropicProvider implements TranslationProvider {
         },
       ],
       messages: [{ role: "user", content: req.user }],
-      // Safety-classifier declines re-route server-side instead of failing
-      // the batch.
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
     };
+    // Safety-classifier declines re-route server-side instead of failing
+    // the batch, on the models that have a fallback.
+    if (!spec.noServerFallback) {
+      request.betas = ["server-side-fallback-2026-07-01"];
+      request.fallbacks = "default";
+    }
     if (thinking) request.thinking = thinking;
     if (req.effort) request.output_config = { effort: req.effort };
 
@@ -219,14 +221,17 @@ class OpenAICompatibleProvider implements TranslationProvider {
           body = rest;
           continue;
         }
-        if (attempt === 0 && /max_completion_tokens/.test(errText)) {
-          const { max_completion_tokens: max, ...rest } = body;
-          body = { ...rest, max_tokens: max };
-          continue;
-        }
-        if (attempt === 0 && /max_tokens/.test(errText)) {
-          const { max_tokens: max, ...rest } = body;
-          body = { ...rest, max_completion_tokens: max };
+        // The error may name either parameter, or both ("max_tokens is not
+        // supported, use max_completion_tokens"), so the one to swap is
+        // the one this request carried, not the one the message mentions.
+        if (attempt === 0 && /max_(completion_)?tokens/.test(errText)) {
+          if ("max_tokens" in body) {
+            const { max_tokens: max, ...rest } = body;
+            body = { ...rest, max_completion_tokens: max };
+          } else {
+            const { max_completion_tokens: max, ...rest } = body;
+            body = { ...rest, max_tokens: max };
+          }
           continue;
         }
         throw new Error(
@@ -274,6 +279,21 @@ const BUILTINS: Record<
     apiKeyEnv: "OPENAI_TRANSLATION_KEY",
   },
 };
+
+/**
+ * Whose models a provider serves, as far as the estimate needs to know:
+ * Anthropic's, OpenAI's own service, or anything else.
+ */
+export function providerFamily(
+  name: string,
+  config: ResolvedConfig,
+): "anthropic" | "openai" | "other" {
+  const builtin = BUILTINS[name];
+  const configured = config.translation.providers[name];
+  const kind = configured?.kind ?? builtin?.kind ?? "openai-compatible";
+  if (kind === "anthropic") return "anthropic";
+  return isOpenAIHost(configured?.baseUrl ?? builtin?.baseUrl ?? "") ? "openai" : "other";
+}
 
 const instances = new Map<string, TranslationProvider>();
 

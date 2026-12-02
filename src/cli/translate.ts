@@ -3,16 +3,30 @@ import { globToRegExp, matchesAny } from "../shared/glob";
 import { validateTranslation } from "../shared/message";
 import type { Catalog, Manifest, ResolvedConfig } from "../shared/types";
 import { readCatalog, readManifest, writeCatalog } from "./catalog";
-import { costUsd, resolvePricing, type PricingSpec } from "./models";
+import {
+  EFFORT_WHEN_THINKING_STAYS_ON,
+  MODELS,
+  costUsd,
+  resolvePricing,
+  type PricingSpec,
+} from "./models";
 import { ProgressBar } from "./progress";
 import {
   parseModelRef,
+  providerFamily,
   resolveProvider,
   type ModelRef,
   type ProviderResult,
   type TranslationProvider,
 } from "./providers";
-import { languageLabel } from "./status";
+import { baseLanguageLabel, languageLabel } from "./status";
+import {
+  chooseTokenizer,
+  languageWeight,
+  sampleProject,
+  tokensPerChar,
+  type LanguageWeight,
+} from "./weights";
 
 export interface TranslateOptions {
   /** Restrict to these locales (default: all configured). */
@@ -47,6 +61,8 @@ interface LocaleSettings {
   pricing: PricingSpec;
   thinking: boolean;
   effort?: string;
+  /** The measured tokenizer the output is weighed with; null is their average. */
+  tokenizer: string | null;
 }
 
 interface WorkItem {
@@ -60,6 +76,8 @@ interface LocaleWork {
   language: string;
   items: WorkItem[];
   settings: LocaleSettings;
+  /** Null when the source or target language has no measured weight. */
+  weight: LanguageWeight | null;
 }
 
 const SYSTEM_CACHE_HEADER = "You are the translation engine for a web application.";
@@ -78,7 +96,10 @@ function buildSystemPrompt(
         .map(([term, guidance]) => `- "${term}": ${guidance}`)
         .join("\n")}`
     : "";
-  return `${SYSTEM_CACHE_HEADER} Translate user-interface strings from English (${config.sourceLocale}) into ${language} (${locale}).
+  // The language the source code is written in. For an English source this
+  // reads "English", which keeps the prompt exactly as it has always been.
+  const sourceLanguage = baseLanguageLabel(config.sourceLocale);
+  return `${SYSTEM_CACHE_HEADER} Translate user-interface strings from ${sourceLanguage} (${config.sourceLocale}) into ${language} (${locale}).
 
 Input: a JSON array of objects with "id", "message", and sometimes "context".
 Output: ONLY a JSON object mapping every input id to its translated string — no commentary, no code fences, no ids missing.
@@ -93,7 +114,7 @@ Translation guidance:
 - These are concise UI strings for professional software. Match the register, capitalization, and length conventions of high-quality ${language} interfaces.
 - "context" disambiguates meaning ("Wire" as in a wire transfer, not a cable). Follow it; never translate it or echo it into the output.
 - Keep product names, brand names, and technical identifiers in their original form.
-- TRANSLATE ordinary UI vocabulary (module, admin, mailbox, settings) into natural ${language} — leaving such words in English is wrong unless the glossary says to keep them.
+- TRANSLATE ordinary UI vocabulary (module, admin, mailbox, settings) into natural ${language} — leaving such words in ${sourceLanguage} is wrong unless the glossary says to keep them.
 - Be terminologically consistent: once you render a recurring term one way, use exactly that rendering in every string of this task, including loanword spellings.
 - Prefer natural phrasing over literal word order.${appContext}${glossary}`;
 }
@@ -137,6 +158,19 @@ function confirm(question: string): Promise<boolean> {
   });
 }
 
+/**
+ * Thinking a model does for each message of a batch, in output tokens. It
+ * grows with the batch, and what was measured on real runs is about 100 to
+ * 145 a message. Rough: it varies with the model, the effort and the text.
+ */
+const THINKING_TOKENS_PER_MESSAGE = 120;
+
+/**
+ * Output tokens spent on the JSON around each translated message: its id,
+ * the quotes, the colon and the comma. Measured on real runs.
+ */
+const ANSWER_OVERHEAD_TOKENS = 15.5;
+
 /** Rough token estimate for text we don't countTokens (output-side). */
 function approxTokens(text: string): number {
   return Math.ceil(text.length / 3.6);
@@ -147,6 +181,7 @@ interface BatchTask {
   language: string;
   items: WorkItem[];
   settings: LocaleSettings;
+  weight: LanguageWeight | null;
 }
 
 interface RunTotals {
@@ -173,7 +208,7 @@ export async function runTranslate(
       : options.forceThinking
         ? true
         : (override.thinking ?? config.translation.thinking);
-    const effort =
+    let effort =
       options.effort ?? override.effort ?? config.translation.effort ?? "";
     if (!thinking && (effort === "xhigh" || effort === "max")) {
       console.warn(
@@ -182,11 +217,24 @@ export async function runTranslate(
       thinking = true;
     }
     const ref = parseModelRef(modelId);
+    const spec = ref.provider === "anthropic" ? MODELS[ref.model] : undefined;
+    if (!thinking && spec?.thinking === "alwaysOnByEffort") {
+      if (!effort) effort = EFFORT_WHEN_THINKING_STAYS_ON;
+      console.warn(
+        `[glotforge] ${locale}: ${spec.label} cannot run with thinking off — keeping thinking on at effort "${effort}".`,
+      );
+      thinking = true;
+    }
     const { label, pricing } = resolvePricing(
       ref.raw,
       ref.provider,
       ref.model,
       config.translation.models,
+    );
+    const tokenizer = chooseTokenizer(
+      ref.model,
+      providerFamily(ref.provider, config),
+      (config.translation.models[ref.raw] ?? config.translation.models[ref.model])?.tokenizer,
     );
     return {
       ref,
@@ -195,6 +243,7 @@ export async function runTranslate(
       pricing,
       thinking,
       effort: effort || undefined,
+      tokenizer,
     };
   };
 
@@ -236,11 +285,20 @@ export async function runTranslate(
       items.push({ hash, message: entry.message, context: entry.context });
     }
     if (items.length) {
+      const settings = settingsFor(locale);
       work.push({
         locale,
         language: languageLabel(locale),
         items,
-        settings: settingsFor(locale),
+        settings,
+        // What this project has already translated into the locale corrects
+        // the base table's guess at how long its translations run.
+        weight: languageWeight(
+          config.sourceLocale,
+          locale,
+          settings.tokenizer,
+          sampleProject(manifest, catalog),
+        ),
       });
     }
   }
@@ -256,6 +314,7 @@ export async function runTranslate(
       language: lw.language,
       items,
       settings: lw.settings,
+      weight: lw.weight,
     })),
   );
   const totalMessages = work.reduce((sum, lw) => sum + lw.items.length, 0);
@@ -270,13 +329,22 @@ export async function runTranslate(
   let counted = 0;
   let countedChars = 0;
   let countedTokens = 0;
+  /** Why the first failed count failed; the estimate then says it guessed. */
+  let countFailure: string | null = null;
   for (const task of tasks) {
     const system = buildSystemPrompt(config, task.locale, task.language);
     const payload = buildUserPayload(task.items);
+    // The translated text of a message, in tokens: its length weighed for
+    // the target language, or the flat guess where the language has no
+    // weight.
+    const textTokens = (message: string): number =>
+      task.weight ? message.length * task.weight.tokensPerSourceChar : approxTokens(message);
     const outGuess = Math.round(
-      task.items.reduce((sum, item) => sum + approxTokens(item.message) + 14, 0) *
-        1.25 +
-        (task.settings.thinking ? 300 : 0),
+      task.items.reduce(
+        (sum, item) => sum + textTokens(item.message) + ANSWER_OVERHEAD_TOKENS,
+        0,
+      ) +
+        (task.settings.thinking ? task.items.length * THINKING_TOKENS_PER_MESSAGE : 0),
     );
     let inGuess: number | null = null;
     // Providers with a free counting endpoint get exact numbers for the
@@ -291,12 +359,16 @@ export async function runTranslate(
         counted++;
         countedChars += system.length + payload.length;
         countedTokens += inGuess;
-      } catch {
+      } catch (err) {
         inGuess = null;
+        countFailure ??= (err as Error)?.message || String(err);
       }
     }
     if (inGuess === null) {
-      const ratio = countedChars > 0 ? countedTokens / countedChars : 1 / 3.6;
+      const ratio =
+        countedChars > 0
+          ? countedTokens / countedChars
+          : (tokensPerChar(config.sourceLocale, task.settings.tokenizer) ?? 1 / 3.6);
       inGuess = Math.round((system.length + payload.length) * ratio);
     }
     estInput += inGuess;
@@ -311,9 +383,28 @@ export async function runTranslate(
       `  ${lw.locale.padEnd(8)} ${String(lw.items.length).padStart(5)} messages  (${lw.language})  — ${s.label} [${s.ref.provider}], thinking ${s.thinking ? "on" : "off"}${s.effort ? `, effort ${s.effort}` : ""}`,
     );
   }
+  console.log("\nLanguage weights (output tokens against the same text in the source language):");
+  for (const lw of work) {
+    const locale = lw.locale.padEnd(8);
+    if (!lw.weight) {
+      console.log(`  ${locale}  none   no FLORES-200 match, so estimated from the source length alone`);
+      continue;
+    }
+    const share = Math.round(lw.weight.projectShare * 100);
+    console.log(
+      `  ${locale} ${lw.weight.factor.toFixed(2)}×  ${share > 0 ? `${share}% from this project` : "base table"}`,
+    );
+  }
   console.log(
     `\nEstimate: ${totalMessages} messages · ${tasks.length} requests · ~${estInput.toLocaleString()} input + ~${estOutput.toLocaleString()} output tokens ≈ $${estCost.toFixed(4)}`,
   );
+  if (countFailure !== null) {
+    const flat = countFailure.replace(/\s+/g, " ").trim();
+    const reason = (flat.length > 200 ? `${flat.slice(0, 200)}…` : flat).replace(/\.$/, "");
+    console.log(
+      `(Input tokens could not be counted: ${reason}. The input figure is a rough guess.)`,
+    );
+  }
   console.log("(Output and thinking are estimates; actuals are reported when the run finishes.)");
 
   if (options.dryRun) return;

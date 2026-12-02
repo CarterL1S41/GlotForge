@@ -1,5 +1,6 @@
 import fs from "fs";
 import path from "path";
+import { SENTENCE_TITLES, normalizeTitle } from "../shared/speech";
 import {
   DEFAULT_VOICE_VARIANT,
   type I18nConfig,
@@ -29,6 +30,38 @@ const DEFAULT_ATTRIBUTES = [
   "label",
 ];
 
+/**
+ * The titles that keep a sentence together, from `voice.titles`: the
+ * built-in ones, those plus a list, only a list, or none.
+ */
+function resolveTitles(raw: unknown): string[] {
+  if (raw === undefined) return [...SENTENCE_TITLES];
+  if (raw === false) return [];
+  const clean = (list: unknown, setting: string): string[] => {
+    if (!Array.isArray(list)) {
+      throw new Error(`${CONFIG_FILE}: ${setting} must be a list of titles, such as ["Dr", "Lic"].`);
+    }
+    return list.map((title) => {
+      const normalized = typeof title === "string" ? normalizeTitle(title) : "";
+      if (!/^\p{L}+$/u.test(normalized)) {
+        throw new Error(
+          `${CONFIG_FILE}: ${setting} holds ${JSON.stringify(title)}, which is not a title — write letters only, without the full stop, such as "Dr".`,
+        );
+      }
+      return normalized;
+    });
+  };
+  if (Array.isArray(raw)) {
+    return [...new Set([...SENTENCE_TITLES, ...clean(raw, "voice.titles")])];
+  }
+  if (raw !== null && typeof raw === "object" && "only" in raw) {
+    return [...new Set(clean((raw as { only: unknown }).only, "voice.titles.only"))];
+  }
+  throw new Error(
+    `${CONFIG_FILE}: voice.titles must be a list of titles, { "only": [...] }, or false.`,
+  );
+}
+
 export function loadConfig(cwd: string): ResolvedConfig {
   const file = path.join(cwd, CONFIG_FILE);
   if (!fs.existsSync(file)) {
@@ -54,7 +87,7 @@ export function loadConfig(cwd: string): ResolvedConfig {
     catalogDir: raw.catalogDir ?? "i18n",
     attributes: raw.attributes ?? DEFAULT_ATTRIBUTES,
     translation: {
-      model: raw.translation?.model ?? "claude-opus-5",
+      model: raw.translation?.model ?? "claude-opus-5-5",
       thinking: raw.translation?.thinking ?? true,
       effort: raw.translation?.effort ?? "",
       overrides: raw.translation?.overrides ?? {},
@@ -222,6 +255,7 @@ function resolveVoice(
     format,
     speakingRate,
     clips,
+    titles: resolveTitles(raw.titles),
     audioDir: raw.audioDir ?? "public/audio/i18n",
     wordTiming,
     sttRegion: raw.sttRegion ?? "us-central1",

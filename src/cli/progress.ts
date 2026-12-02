@@ -1,7 +1,6 @@
 /**
- * Single-line progress bar, redrawn in place (translation-harness style
- * upgraded from incremental [n/total] lines). Falls back to occasional plain
- * lines when stdout isn't a TTY (CI logs).
+ * Single-line progress bar, redrawn in place. Falls back to occasional
+ * plain lines when stdout isn't a TTY (CI logs).
  */
 
 const BAR_WIDTH = 24;

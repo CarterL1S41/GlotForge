@@ -1,0 +1,825 @@
+{
+  "source": "FLORES-200, dev + devtest",
+  "sentences": 2009,
+  "unit": "chars are UTF-16 code units (JavaScript string length)",
+  "measured": "2026-12-02",
+  "script": 1,
+  "languages": {
+    "ace_Arab": {
+      "chars": 217464,
+      "codePoints": 217464
+    },
+    "ace_Latn": {
+      "chars": 276512,
+      "codePoints": 276512
+    },
+    "acm_Arab": {
+      "chars": 221971,
+      "codePoints": 221971
+    },
+    "acq_Arab": {
+      "chars": 224390,
+      "codePoints": 224390
+    },
+    "aeb_Arab": {
+      "chars": 219007,
+      "codePoints": 219007
+    },
+    "afr_Latn": {
+      "chars": 272520,
+      "codePoints": 272520
+    },
+    "ajp_Arab": {
+      "chars": 212642,
+      "codePoints": 212642
+    },
+    "aka_Latn": {
+      "chars": 257727,
+      "codePoints": 257727
+    },
+    "als_Latn": {
+      "chars": 287959,
+      "codePoints": 287959
+    },
+    "amh_Ethi": {
+      "chars": 172258,
+      "codePoints": 172258
+    },
+    "apc_Arab": {
+      "chars": 211226,
+      "codePoints": 211226
+    },
+    "arb_Arab": {
+      "chars": 226913,
+      "codePoints": 226913
+    },
+    "arb_Latn": {
+      "chars": 300331,
+      "codePoints": 300331
+    },
+    "ars_Arab": {
+      "chars": 227152,
+      "codePoints": 227152
+    },
+    "ary_Arab": {
+      "chars": 221525,
+      "codePoints": 221525
+    },
+    "arz_Arab": {
+      "chars": 221934,
+      "codePoints": 221934
+    },
+    "asm_Beng": {
+      "chars": 246973,
+      "codePoints": 246973
+    },
+    "ast_Latn": {
+      "chars": 265346,
+      "codePoints": 265346
+    },
+    "awa_Deva": {
+      "chars": 250963,
+      "codePoints": 250963
+    },
+    "ayr_Latn": {
+      "chars": 269922,
+      "codePoints": 269922
+    },
+    "azb_Arab": {
+      "chars": 228346,
+      "codePoints": 228346
+    },
+    "azj_Latn": {
+      "chars": 280570,
+      "codePoints": 280570
+    },
+    "bak_Cyrl": {
+      "chars": 260545,
+      "codePoints": 260545
+    },
+    "bam_Latn": {
+      "chars": 247070,
+      "codePoints": 247070
+    },
+    "ban_Latn": {
+      "chars": 285678,
+      "codePoints": 285678
+    },
+    "bel_Cyrl": {
+      "chars": 291459,
+      "codePoints": 291459
+    },
+    "bem_Latn": {
+      "chars": 316143,
+      "codePoints": 316143
+    },
+    "ben_Beng": {
+      "chars": 252317,
+      "codePoints": 252317
+    },
+    "bho_Deva": {
+      "chars": 250361,
+      "codePoints": 250361
+    },
+    "bjn_Arab": {
+      "chars": 238271,
+      "codePoints": 238271
+    },
+    "bjn_Latn": {
+      "chars": 270234,
+      "codePoints": 270234
+    },
+    "bod_Tibt": {
+      "chars": 289580,
+      "codePoints": 289580
+    },
+    "bos_Latn": {
+      "chars": 258752,
+      "codePoints": 258752
+    },
+    "bug_Latn": {
+      "chars": 273689,
+      "codePoints": 273689
+    },
+    "bul_Cyrl": {
+      "chars": 268620,
+      "codePoints": 268620
+    },
+    "cat_Latn": {
+      "chars": 283843,
+      "codePoints": 283843
+    },
+    "ceb_Latn": {
+      "chars": 308915,
+      "codePoints": 308915
+    },
+    "ces_Latn": {
+      "chars": 249072,
+      "codePoints": 249072
+    },
+    "cjk_Latn": {
+      "chars": 275092,
+      "codePoints": 275092
+    },
+    "ckb_Arab": {
+      "chars": 249835,
+      "codePoints": 249835
+    },
+    "crh_Latn": {
+      "chars": 263759,
+      "codePoints": 263759
+    },
+    "cym_Latn": {
+      "chars": 274941,
+      "codePoints": 274941
+    },
+    "dan_Latn": {
+      "chars": 264743,
+      "codePoints": 264743
+    },
+    "deu_Latn": {
+      "chars": 300367,
+      "codePoints": 300367
+    },
+    "dik_Latn": {
+      "chars": 219919,
+      "codePoints": 219919
+    },
+    "dyu_Latn": {
+      "chars": 259265,
+      "codePoints": 259265
+    },
+    "dzo_Tibt": {
+      "chars": 321561,
+      "codePoints": 321561
+    },
+    "ell_Grek": {
+      "chars": 308149,
+      "codePoints": 308149
+    },
+    "eng_Latn": {
+      "chars": 257160,
+      "codePoints": 257160
+    },
+    "epo_Latn": {
+      "chars": 256502,
+      "codePoints": 256502
+    },
+    "est_Latn": {
+      "chars": 252528,
+      "codePoints": 252528
+    },
+    "eus_Latn": {
+      "chars": 273438,
+      "codePoints": 273438
+    },
+    "ewe_Latn": {
+      "chars": 250062,
+      "codePoints": 250062
+    },
+    "fao_Latn": {
+      "chars": 261777,
+      "codePoints": 261777
+    },
+    "fij_Latn": {
+      "chars": 301393,
+      "codePoints": 301393
+    },
+    "fin_Latn": {
+      "chars": 274092,
+      "codePoints": 274092
+    },
+    "fon_Latn": {
+      "chars": 263347,
+      "codePoints": 263347
+    },
+    "fra_Latn": {
+      "chars": 306479,
+      "codePoints": 306479
+    },
+    "fur_Latn": {
+      "chars": 282078,
+      "codePoints": 282078
+    },
+    "fuv_Latn": {
+      "chars": 240174,
+      "codePoints": 240174
+    },
+    "gaz_Latn": {
+      "chars": 305178,
+      "codePoints": 305178
+    },
+    "gla_Latn": {
+      "chars": 318203,
+      "codePoints": 318203
+    },
+    "gle_Latn": {
+      "chars": 297797,
+      "codePoints": 297797
+    },
+    "glg_Latn": {
+      "chars": 284710,
+      "codePoints": 284710
+    },
+    "grn_Latn": {
+      "chars": 259946,
+      "codePoints": 259946
+    },
+    "guj_Gujr": {
+      "chars": 246711,
+      "codePoints": 246711
+    },
+    "hat_Latn": {
+      "chars": 236866,
+      "codePoints": 236866
+    },
+    "hau_Latn": {
+      "chars": 274655,
+      "codePoints": 274655
+    },
+    "heb_Hebr": {
+      "chars": 199555,
+      "codePoints": 199555
+    },
+    "hin_Deva": {
+      "chars": 256462,
+      "codePoints": 256462
+    },
+    "hne_Deva": {
+      "chars": 248194,
+      "codePoints": 248194
+    },
+    "hrv_Latn": {
+      "chars": 253004,
+      "codePoints": 253004
+    },
+    "hun_Latn": {
+      "chars": 270665,
+      "codePoints": 270665
+    },
+    "hye_Armn": {
+      "chars": 285545,
+      "codePoints": 285545
+    },
+    "ibo_Latn": {
+      "chars": 261244,
+      "codePoints": 261244
+    },
+    "ilo_Latn": {
+      "chars": 311350,
+      "codePoints": 311350
+    },
+    "ind_Latn": {
+      "chars": 278778,
+      "codePoints": 278778
+    },
+    "isl_Latn": {
+      "chars": 253915,
+      "codePoints": 253915
+    },
+    "ita_Latn": {
+      "chars": 303228,
+      "codePoints": 303228
+    },
+    "jav_Latn": {
+      "chars": 267300,
+      "codePoints": 267300
+    },
+    "jpn_Jpan": {
+      "chars": 111601,
+      "codePoints": 111601
+    },
+    "kab_Latn": {
+      "chars": 254713,
+      "codePoints": 254713
+    },
+    "kac_Latn": {
+      "chars": 328676,
+      "codePoints": 328676
+    },
+    "kam_Latn": {
+      "chars": 251005,
+      "codePoints": 251005
+    },
+    "kan_Knda": {
+      "chars": 270103,
+      "codePoints": 270103
+    },
+    "kas_Arab": {
+      "chars": 246301,
+      "codePoints": 246301
+    },
+    "kas_Deva": {
+      "chars": 247137,
+      "codePoints": 247137
+    },
+    "kat_Geor": {
+      "chars": 281875,
+      "codePoints": 281875
+    },
+    "kaz_Cyrl": {
+      "chars": 264092,
+      "codePoints": 264092
+    },
+    "kbp_Latn": {
+      "chars": 280090,
+      "codePoints": 280090
+    },
+    "kea_Latn": {
+      "chars": 255328,
+      "codePoints": 255328
+    },
+    "khk_Cyrl": {
+      "chars": 268517,
+      "codePoints": 268517
+    },
+    "khm_Khmr": {
+      "chars": 303974,
+      "codePoints": 303974
+    },
+    "kik_Latn": {
+      "chars": 300627,
+      "codePoints": 300627
+    },
+    "kin_Latn": {
+      "chars": 286218,
+      "codePoints": 286218
+    },
+    "kir_Cyrl": {
+      "chars": 263496,
+      "codePoints": 263496
+    },
+    "kmb_Latn": {
+      "chars": 284790,
+      "codePoints": 284790
+    },
+    "kmr_Latn": {
+      "chars": 255916,
+      "codePoints": 255916
+    },
+    "knc_Arab": {
+      "chars": 226428,
+      "codePoints": 226428
+    },
+    "knc_Latn": {
+      "chars": 271107,
+      "codePoints": 271107
+    },
+    "kon_Latn": {
+      "chars": 292824,
+      "codePoints": 292824
+    },
+    "kor_Hang": {
+      "chars": 128976,
+      "codePoints": 128976
+    },
+    "lao_Laoo": {
+      "chars": 255352,
+      "codePoints": 255352
+    },
+    "lij_Latn": {
+      "chars": 284070,
+      "codePoints": 284070
+    },
+    "lim_Latn": {
+      "chars": 267286,
+      "codePoints": 267286
+    },
+    "lin_Latn": {
+      "chars": 277573,
+      "codePoints": 277573
+    },
+    "lit_Latn": {
+      "chars": 256243,
+      "codePoints": 256243
+    },
+    "lmo_Latn": {
+      "chars": 276234,
+      "codePoints": 276234
+    },
+    "ltg_Latn": {
+      "chars": 254006,
+      "codePoints": 254006
+    },
+    "ltz_Latn": {
+      "chars": 288156,
+      "codePoints": 288156
+    },
+    "lua_Latn": {
+      "chars": 277822,
+      "codePoints": 277822
+    },
+    "lug_Latn": {
+      "chars": 263127,
+      "codePoints": 263127
+    },
+    "luo_Latn": {
+      "chars": 269158,
+      "codePoints": 269158
+    },
+    "lus_Latn": {
+      "chars": 282955,
+      "codePoints": 282955
+    },
+    "lvs_Latn": {
+      "chars": 262378,
+      "codePoints": 262378
+    },
+    "mag_Deva": {
+      "chars": 247099,
+      "codePoints": 247099
+    },
+    "mai_Deva": {
+      "chars": 252211,
+      "codePoints": 252211
+    },
+    "mal_Mlym": {
+      "chars": 291438,
+      "codePoints": 291438
+    },
+    "mar_Deva": {
+      "chars": 259170,
+      "codePoints": 259170
+    },
+    "min_Arab": {
+      "chars": 245578,
+      "codePoints": 245578
+    },
+    "min_Latn": {
+      "chars": 274437,
+      "codePoints": 274437
+    },
+    "mkd_Cyrl": {
+      "chars": 268368,
+      "codePoints": 268368
+    },
+    "mlt_Latn": {
+      "chars": 284511,
+      "codePoints": 284511
+    },
+    "mni_Beng": {
+      "chars": 265953,
+      "codePoints": 265953
+    },
+    "mos_Latn": {
+      "chars": 245507,
+      "codePoints": 245507
+    },
+    "mri_Latn": {
+      "chars": 285041,
+      "codePoints": 285041
+    },
+    "mya_Mymr": {
+      "chars": 318872,
+      "codePoints": 318872
+    },
+    "nld_Latn": {
+      "chars": 286655,
+      "codePoints": 286655
+    },
+    "nno_Latn": {
+      "chars": 261016,
+      "codePoints": 261016
+    },
+    "nob_Latn": {
+      "chars": 259029,
+      "codePoints": 259029
+    },
+    "npi_Deva": {
+      "chars": 247693,
+      "codePoints": 247693
+    },
+    "nso_Latn": {
+      "chars": 295501,
+      "codePoints": 295501
+    },
+    "nus_Latn": {
+      "chars": 278049,
+      "codePoints": 278049
+    },
+    "nya_Latn": {
+      "chars": 288688,
+      "codePoints": 288688
+    },
+    "oci_Latn": {
+      "chars": 292934,
+      "codePoints": 292934
+    },
+    "ory_Orya": {
+      "chars": 263851,
+      "codePoints": 263851
+    },
+    "pag_Latn": {
+      "chars": 256132,
+      "codePoints": 256132
+    },
+    "pan_Guru": {
+      "chars": 259829,
+      "codePoints": 259829
+    },
+    "pap_Latn": {
+      "chars": 271269,
+      "codePoints": 271269
+    },
+    "pbt_Arab": {
+      "chars": 244712,
+      "codePoints": 244712
+    },
+    "pes_Arab": {
+      "chars": 242850,
+      "codePoints": 242850
+    },
+    "plt_Latn": {
+      "chars": 314898,
+      "codePoints": 314898
+    },
+    "pol_Latn": {
+      "chars": 272960,
+      "codePoints": 272960
+    },
+    "por_Latn": {
+      "chars": 279580,
+      "codePoints": 279580
+    },
+    "prs_Arab": {
+      "chars": 235951,
+      "codePoints": 235951
+    },
+    "quy_Latn": {
+      "chars": 274767,
+      "codePoints": 274767
+    },
+    "ron_Latn": {
+      "chars": 289707,
+      "codePoints": 289707
+    },
+    "run_Latn": {
+      "chars": 287025,
+      "codePoints": 287025
+    },
+    "rus_Cyrl": {
+      "chars": 280198,
+      "codePoints": 280198
+    },
+    "sag_Latn": {
+      "chars": 279347,
+      "codePoints": 279347
+    },
+    "san_Deva": {
+      "chars": 252223,
+      "codePoints": 252223
+    },
+    "sat_Olck": {
+      "chars": 272876,
+      "codePoints": 272876
+    },
+    "scn_Latn": {
+      "chars": 271175,
+      "codePoints": 271175
+    },
+    "shn_Mymr": {
+      "chars": 366887,
+      "codePoints": 366887
+    },
+    "sin_Sinh": {
+      "chars": 258379,
+      "codePoints": 258379
+    },
+    "slk_Latn": {
+      "chars": 258034,
+      "codePoints": 258034
+    },
+    "slv_Latn": {
+      "chars": 256299,
+      "codePoints": 256299
+    },
+    "smo_Latn": {
+      "chars": 299257,
+      "codePoints": 299257
+    },
+    "sna_Latn": {
+      "chars": 288226,
+      "codePoints": 288226
+    },
+    "snd_Arab": {
+      "chars": 232908,
+      "codePoints": 232908
+    },
+    "som_Latn": {
+      "chars": 293863,
+      "codePoints": 293863
+    },
+    "sot_Latn": {
+      "chars": 310231,
+      "codePoints": 310231
+    },
+    "spa_Latn": {
+      "chars": 306274,
+      "codePoints": 306274
+    },
+    "srd_Latn": {
+      "chars": 299391,
+      "codePoints": 299391
+    },
+    "srp_Cyrl": {
+      "chars": 255311,
+      "codePoints": 255311
+    },
+    "ssw_Latn": {
+      "chars": 289618,
+      "codePoints": 289618
+    },
+    "sun_Latn": {
+      "chars": 267957,
+      "codePoints": 267957
+    },
+    "swe_Latn": {
+      "chars": 258656,
+      "codePoints": 258656
+    },
+    "swh_Latn": {
+      "chars": 269782,
+      "codePoints": 269782
+    },
+    "szl_Latn": {
+      "chars": 267811,
+      "codePoints": 267811
+    },
+    "tam_Taml": {
+      "chars": 300261,
+      "codePoints": 300261
+    },
+    "taq_Latn": {
+      "chars": 243719,
+      "codePoints": 243719
+    },
+    "taq_Tfng": {
+      "chars": 242270,
+      "codePoints": 242270
+    },
+    "tat_Cyrl": {
+      "chars": 260626,
+      "codePoints": 260626
+    },
+    "tel_Telu": {
+      "chars": 259706,
+      "codePoints": 259706
+    },
+    "tgk_Cyrl": {
+      "chars": 285405,
+      "codePoints": 285405
+    },
+    "tgl_Latn": {
+      "chars": 324620,
+      "codePoints": 324620
+    },
+    "tha_Thai": {
+      "chars": 246849,
+      "codePoints": 246849
+    },
+    "tir_Ethi": {
+      "chars": 176948,
+      "codePoints": 176948
+    },
+    "tpi_Latn": {
+      "chars": 329182,
+      "codePoints": 329182
+    },
+    "tsn_Latn": {
+      "chars": 320908,
+      "codePoints": 320908
+    },
+    "tso_Latn": {
+      "chars": 308424,
+      "codePoints": 308424
+    },
+    "tuk_Latn": {
+      "chars": 273162,
+      "codePoints": 273162
+    },
+    "tum_Latn": {
+      "chars": 336129,
+      "codePoints": 336129
+    },
+    "tur_Latn": {
+      "chars": 264373,
+      "codePoints": 264373
+    },
+    "twi_Latn": {
+      "chars": 251406,
+      "codePoints": 251406
+    },
+    "tzm_Tfng": {
+      "chars": 229571,
+      "codePoints": 229571
+    },
+    "uig_Arab": {
+      "chars": 274099,
+      "codePoints": 274099
+    },
+    "ukr_Cyrl": {
+      "chars": 263398,
+      "codePoints": 263398
+    },
+    "umb_Latn": {
+      "chars": 260894,
+      "codePoints": 260894
+    },
+    "urd_Arab": {
+      "chars": 254550,
+      "codePoints": 254550
+    },
+    "uzn_Latn": {
+      "chars": 291136,
+      "codePoints": 291136
+    },
+    "vec_Latn": {
+      "chars": 259527,
+      "codePoints": 259527
+    },
+    "vie_Latn": {
+      "chars": 270586,
+      "codePoints": 270586
+    },
+    "war_Latn": {
+      "chars": 321158,
+      "codePoints": 321158
+    },
+    "wol_Latn": {
+      "chars": 247224,
+      "codePoints": 247224
+    },
+    "xho_Latn": {
+      "chars": 272890,
+      "codePoints": 272890
+    },
+    "ydd_Hebr": {
+      "chars": 276736,
+      "codePoints": 276736
+    },
+    "yor_Latn": {
+      "chars": 249222,
+      "codePoints": 249222
+    },
+    "yue_Hant": {
+      "chars": 78124,
+      "codePoints": 78124
+    },
+    "zho_Hans": {
+      "chars": 85435,
+      "codePoints": 85435
+    },
+    "zho_Hant": {
+      "chars": 79874,
+      "codePoints": 79874
+    },
+    "zsm_Latn": {
+      "chars": 286881,
+      "codePoints": 286881
+    },
+    "zul_Latn": {
+      "chars": 288767,
+      "codePoints": 288767
+    }
+  }
+}

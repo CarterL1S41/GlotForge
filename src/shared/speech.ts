@@ -60,23 +60,87 @@ function segmenter(
 }
 
 /**
- * Split spoken text into sentences, locale-aware (Japanese 。, Thai spacing,
- * abbreviations where ICU knows them). Each sentence becomes one clip.
+ * Titles that a name normally follows, in English, Spanish, Portuguese,
+ * French, German and Italian, written without their full stop. A full stop
+ * after one of these, then a capitalised name, looks like the end of a
+ * sentence to the segmenter ("Contact Dr." / "Smith today."), which would
+ * give the title a clip, and a sentence melody, of its own.
  */
-export function splitSentences(text: string, locale: string): string[] {
+export const SENTENCE_TITLES: readonly string[] = [
+  "dr",
+  "dra",
+  "mr",
+  "mrs",
+  "ms",
+  "mx",
+  "prof",
+  "profa",
+  "st",
+  "mt",
+  "rev",
+  "fr",
+  "hr",
+  "sr",
+  "sra",
+  "srta",
+  "sig",
+  "dott",
+  "ing",
+  "avv",
+  "eng",
+];
+
+const DEFAULT_TITLES: ReadonlySet<string> = new Set(SENTENCE_TITLES);
+
+/** A title as it is compared: lower case, without spaces or its full stop. */
+export function normalizeTitle(title: string): string {
+  return title.trim().replace(/\.+$/, "").toLowerCase();
+}
+
+/** True when a sentence ends in one of the titles and its full stop. */
+function endsWithTitle(sentence: string, titles: ReadonlySet<string>): boolean {
+  const match = /(\p{L}+)\.$/u.exec(sentence);
+  return match !== null && titles.has(match[1].toLowerCase());
+}
+
+/**
+ * Split spoken text into sentences, locale-aware (Japanese 。, Thai spacing,
+ * abbreviations where ICU knows them). Each sentence becomes one clip. A
+ * piece that ends in a title is joined to the one after it, so "Dr. Smith"
+ * stays in one sentence. `titles` replaces the built-in list; an empty one
+ * turns the joining off.
+ */
+export function splitSentences(
+  text: string,
+  locale: string,
+  titles: Iterable<string> = DEFAULT_TITLES,
+): string[] {
+  const known =
+    titles === DEFAULT_TITLES
+      ? DEFAULT_TITLES
+      : new Set([...titles].map(normalizeTitle).filter(Boolean));
   const normalized = text.replace(/\s+/g, " ").trim();
   if (!normalized) return [];
   const seg = segmenter(locale, "sentence");
-  const parts: string[] = [];
+  const pieces: string[] = [];
   if (seg) {
     for (const { segment } of seg.segment(normalized)) {
       const sentence = segment.trim();
-      if (sentence) parts.push(sentence);
+      if (sentence) pieces.push(sentence);
     }
   } else {
     for (const piece of normalized.split(/(?<=[.!?。！？])\s+/)) {
       const sentence = piece.trim();
-      if (sentence) parts.push(sentence);
+      if (sentence) pieces.push(sentence);
+    }
+  }
+  const parts: string[] = [];
+  for (const piece of pieces) {
+    const last = parts.length - 1;
+    if (last >= 0 && known.size > 0 && endsWithTitle(parts[last], known)) {
+      parts[last] = `${parts[last]} ${piece}`;
+    } else {
+      parts.push(piece);
     }
   }
   return parts;

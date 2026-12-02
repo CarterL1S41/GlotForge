@@ -6,9 +6,11 @@
  */
 
 export type ThinkingMode =
-  | "adaptiveDefaultOn" // omitting `thinking` runs adaptive (Claude Opus 5, Sonnet 5)
+  | "adaptiveDefaultOn" // omitting `thinking` runs adaptive (Opus 5, Sonnet 5, Haiku 5.5)
   | "adaptiveDefaultOff" // must pass {type:"adaptive"} explicitly (Opus 4.8)
-  | "alwaysOn" // cannot be disabled (Fable 5)
+  | "adaptiveOffBetweenTools" // off is {type:"between_tools"}; "disabled" is rejected (Sonnet 5.5)
+  | "alwaysOn" // cannot be disabled (the Fable models)
+  | "alwaysOnByEffort" // cannot be disabled; effort sets the depth (Opus 5.5)
   | "extendedBudget"; // pre-4.6 style {type:"enabled", budget_tokens} (Haiku 4.5)
 
 export interface ModelSpec {
@@ -16,9 +18,48 @@ export interface ModelSpec {
   label: string;
   pricing: { inputPerMTok: number; outputPerMTok: number };
   thinking: ThinkingMode;
+  /** The model has no server-side fallback and rejects a request for one. */
+  noServerFallback?: boolean;
 }
 
+/**
+ * The effort a model that cannot stop thinking runs at when thinking is
+ * switched off and no effort was chosen.
+ */
+export const EFFORT_WHEN_THINKING_STAYS_ON = "medium";
+
 export const MODELS: Record<string, ModelSpec> = {
+  "claude-opus-5-5": {
+    id: "claude-opus-5-5",
+    label: "Claude Opus 5.5",
+    pricing: { inputPerMTok: 4, outputPerMTok: 20 },
+    thinking: "alwaysOnByEffort",
+  },
+  "claude-sonnet-5-5": {
+    id: "claude-sonnet-5-5",
+    label: "Claude Sonnet 5.5",
+    pricing: { inputPerMTok: 2, outputPerMTok: 10 },
+    thinking: "adaptiveOffBetweenTools",
+  },
+  "claude-haiku-5-5": {
+    id: "claude-haiku-5-5",
+    label: "Claude Haiku 5.5",
+    pricing: { inputPerMTok: 0.1, outputPerMTok: 0.5 },
+    thinking: "adaptiveDefaultOn",
+    noServerFallback: true,
+  },
+  "claude-fable-5-2": {
+    id: "claude-fable-5-2",
+    label: "Claude Fable 5.2",
+    pricing: { inputPerMTok: 8, outputPerMTok: 40 },
+    thinking: "alwaysOn",
+  },
+  "claude-fable-5-1": {
+    id: "claude-fable-5-1",
+    label: "Claude Fable 5.1",
+    pricing: { inputPerMTok: 10, outputPerMTok: 50 },
+    thinking: "alwaysOn",
+  },
   "claude-opus-5": {
     id: "claude-opus-5",
     label: "Claude Opus 5",
@@ -130,6 +171,12 @@ export function thinkingParam(
         );
       }
       return undefined; // always thinking; omit the parameter
+    case "alwaysOnByEffort":
+      // Always thinking; the translate command keeps it on and picks the
+      // effort before a request is built.
+      return undefined;
+    case "adaptiveOffBetweenTools":
+      return enabled ? { type: "adaptive" } : { type: "between_tools" };
     case "adaptiveDefaultOn":
       return enabled ? { type: "adaptive" } : { type: "disabled" };
     case "adaptiveDefaultOff":

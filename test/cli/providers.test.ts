@@ -217,6 +217,44 @@ describe("an OpenAI-compatible provider", () => {
       expect(sentBody(1).max_completion_tokens).toBe(1000);
     });
 
+    it("keeps the limit when the error names both parameters", async () => {
+      // OpenAI's own wording for a model that wants the newer name.
+      respond("bothnames.test", (received) =>
+        "max_tokens" in (received.body as object)
+          ? text(
+              "Unsupported parameter: 'max_tokens' is not supported with this model. Use 'max_completion_tokens' instead.",
+              400,
+              "Bad Request",
+            )
+          : completion('{"h1":"Guardar"}'),
+      );
+      const result = await provider("bothnames").translateBatch(request());
+      expect(result.kind).toBe("ok");
+      expect(requests).toHaveLength(2);
+      expect(sentBody(1).max_tokens).toBeUndefined();
+      expect(sentBody(1).max_completion_tokens).toBe(1000);
+    });
+
+    it("swaps the other way when it sent the newer name", async () => {
+      vi.stubEnv("OPENAI_TRANSLATION_KEY", "openai-key");
+      let asked = 0;
+      respond("api.openai.com", () =>
+        ++asked === 1
+          ? text(
+              "Unsupported parameter: 'max_completion_tokens'. Use 'max_tokens' instead.",
+              400,
+              "Bad Request",
+            )
+          : completion('{"h1":"Guardar"}'),
+      );
+      const result = await resolveProvider("openai", config()).translateBatch(request());
+      expect(result.kind).toBe("ok");
+      expect(requests).toHaveLength(2);
+      expect(sentBody(0).max_completion_tokens).toBe(1000);
+      expect(sentBody(1).max_completion_tokens).toBeUndefined();
+      expect(sentBody(1).max_tokens).toBe(1000);
+    });
+
     it("gives up when the second try fails too", async () => {
       respond("stubborn.test", () =>
         text("Unrecognized request argument supplied: reasoning_effort", 400, "Bad Request"),
@@ -276,7 +314,7 @@ describe("the Anthropic provider", () => {
 
     expect(requests).toHaveLength(1);
     expect(requests[0].url).toContain("/v1/messages/count_tokens");
-    expect(requests[0].headers["x-api-key"]).toBe("anthropic-test-key");
+    expect(requests[0].headers.authorization).toBe("Bearer anthropic-test-key");
     expect(requests[0].body).toMatchObject({
       model: "claude-opus-5",
       system: "You translate.",
@@ -290,7 +328,7 @@ describe("the Anthropic provider", () => {
 
     const [sent] = created();
     expect(sent.url).toContain("/v1/messages");
-    expect(sent.headers["x-api-key"]).toBe("anthropic-test-key");
+    expect(sent.headers.authorization).toBe("Bearer anthropic-test-key");
     expect(sent.headers["anthropic-beta"]).toContain("server-side-fallback-2026-07-01");
     expect(sent.body).toMatchObject({
       model: "claude-opus-5",
@@ -321,6 +359,22 @@ describe("the Anthropic provider", () => {
       budget_tokens: 8192,
     });
     expect(await thinkingSent("claude-fable-5", true)).toBeUndefined();
+    expect(await thinkingSent("claude-sonnet-5-5", false)).toEqual({ type: "between_tools" });
+    expect(await thinkingSent("claude-haiku-5-5", false)).toEqual({ type: "disabled" });
+    expect(await thinkingSent("claude-opus-5-5", true)).toBeUndefined();
+  });
+
+  it("asks for no fallback on a model that has none", async () => {
+    respond("/v1/messages", () => message());
+    const provider = anthropic();
+    await provider.translateBatch(request({ model: "claude-haiku-5-5", thinking: true }));
+    await provider.translateBatch(request({ model: "claude-sonnet-5-5", thinking: true }));
+
+    const [haiku, sonnet] = created();
+    expect((haiku.body as Record<string, unknown>).fallbacks).toBeUndefined();
+    expect(haiku.headers["anthropic-beta"] ?? "").not.toContain("server-side-fallback");
+    expect((sonnet.body as Record<string, unknown>).fallbacks).toBe("default");
+    expect(sonnet.headers["anthropic-beta"]).toContain("server-side-fallback-2026-07-01");
   });
 
   it("sends the effort when one is chosen", async () => {

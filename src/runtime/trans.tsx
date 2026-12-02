@@ -11,7 +11,8 @@ import {
   PLURAL_ARG_NAME,
 } from "../shared/canonical";
 import { splitWords } from "../shared/speech";
-import { renderToReact, renderedText } from "./render";
+import { renderToReact, renderedText, type WordHighlight } from "./render";
+import { timedWordSpans } from "./voice";
 import { useI18nOptional } from "./context";
 import { PSEUDO_LOCALE } from "./pseudo";
 
@@ -135,7 +136,7 @@ export function Trans(props: TransProps): ReactNode {
       if (process.env.NODE_ENV !== "production" && !warnedTransWithoutLoader) {
         warnedTransWithoutLoader = true;
         console.warn(
-          "[glotforge] <Trans> with expressions reached the runtime untransformed — configure glotforge/loader in your build. Rendering source English.",
+          "[glotforge] <Trans> with expressions reached the runtime untransformed — configure glotforge/loader in your build. Rendering the source text.",
         );
       }
       return props.children;
@@ -158,25 +159,33 @@ export function Trans(props: TransProps): ReactNode {
   if (!nodes) return props.children;
 
   const renderLocale = pseudo ? sourceLocale : locale;
+  let words: WordHighlight | undefined;
+  if (props.highlight !== undefined && !pseudo) {
+    const text = renderedText(nodes, { locale: renderLocale, values: props.values });
+    // With audio loaded, the words are the ones the voice command timed,
+    // read from the audio catalog, so the visitor's engine has no say in
+    // where a word begins. Without it, or when the catalog does not fit
+    // the text, they are split from the whole message here, the way the
+    // voice command splits them.
+    const timed = timedWordSpans(
+      ctx?.voiceManifest,
+      props.id ?? hashMessage(message, props.context),
+      ctx?.voiceVariant,
+      text,
+    );
+    words = {
+      active: props.highlight,
+      spans: timed ?? splitWords(text, renderLocale),
+      offset: 0,
+      next: 0,
+    };
+  }
   const rendered = renderToReact(nodes, {
     locale: renderLocale,
     values: props.values,
     tags: walk.tags,
     pseudo,
-    // Words are split from the whole text of the message, as the voice
-    // command splits them, then wrapped piece by piece as it renders.
-    words:
-      props.highlight !== undefined && !pseudo
-        ? {
-            active: props.highlight,
-            spans: splitWords(
-              renderedText(nodes, { locale: renderLocale, values: props.values }),
-              renderLocale,
-            ),
-            offset: 0,
-            next: 0,
-          }
-        : undefined,
+    words,
   });
 
   if (ctx?.devtoolsActive) {

@@ -3,6 +3,7 @@ import { readCatalog, writeCatalog, writeManifest } from "../../src/cli/catalog"
 import { loadConfig } from "../../src/cli/config";
 import { languageLabel } from "../../src/cli/status";
 import { runTranslate, type TranslateOptions } from "../../src/cli/translate";
+import { languageWeight } from "../../src/cli/weights";
 import type { Manifest } from "../../src/shared/types";
 import {
   installNetwork,
@@ -48,6 +49,7 @@ let warnings: string[] = [];
 afterEach(() => {
   resetNetwork();
   removeProjects();
+  vi.unstubAllEnvs();
   vi.restoreAllMocks();
   process.exitCode = undefined;
   prompt.answer = "y";
@@ -82,8 +84,9 @@ function project(
   manifest: Manifest = MANIFEST,
   settings: Record<string, unknown> = translation(),
   locales = ["es-ES", "fr-FR"],
+  sourceLocale = "en-US",
 ) {
-  const dir = makeProject(configFile({ locales, translation: settings }));
+  const dir = makeProject(configFile({ locales, sourceLocale, translation: settings }));
   const config = loadConfig(dir);
   writeManifest(config, dir, manifest);
   return { dir, config };
@@ -355,6 +358,67 @@ describe("before spending", () => {
 });
 
 describe("the prompt", () => {
+  it("is, for an English source, exactly this", async () => {
+    // The whole system prompt, written out. Translation quality depends on
+    // this text, and so does prompt caching, so a change to it should be a
+    // decision and never a side effect.
+    const made = project();
+    provider();
+    await translate(made, { yes: true, locales: ["es-ES"] });
+    const spanish = languageLabel("es-ES");
+    expect(calls()[0].system).toBe(
+      [
+        `You are the translation engine for a web application. Translate user-interface strings from English (en-US) into ${spanish} (es-ES).`,
+        "",
+        'Input: a JSON array of objects with "id", "message", and sometimes "context".',
+        "Output: ONLY a JSON object mapping every input id to its translated string — no commentary, no code fences, no ids missing.",
+        "",
+        "Message format rules — these are structural tokens, not text:",
+        "- {name} placeholders must appear in the translation exactly as written, character for character.",
+        `- <tag>...</tag> pairs wrap the corresponding words. Keep tag names unchanged, reposition them as ${spanish} grammar requires, and keep self-closing tags like <br/>.`,
+        `- Plural blocks look like {name, plural, one {text} other {text}}. Keep the outer structure and the argument name; translate only the branch text; use the plural categories ${spanish} grammar actually requires (always include "other"); # renders the number — keep it where the number belongs.`,
+        "- Backslash escapes (\\{ \\< \\\\ \\#) must stay escaped.",
+        "",
+        "Translation guidance:",
+        `- These are concise UI strings for professional software. Match the register, capitalization, and length conventions of high-quality ${spanish} interfaces.`,
+        '- "context" disambiguates meaning ("Wire" as in a wire transfer, not a cable). Follow it; never translate it or echo it into the output.',
+        "- Keep product names, brand names, and technical identifiers in their original form.",
+        `- TRANSLATE ordinary UI vocabulary (module, admin, mailbox, settings) into natural ${spanish} — leaving such words in English is wrong unless the glossary says to keep them.`,
+        "- Be terminologically consistent: once you render a recurring term one way, use exactly that rendering in every string of this task, including loanword spellings.",
+        "- Prefer natural phrasing over literal word order.",
+        "",
+        "About this application:",
+        "Acme Dashboard, internal finance tooling.",
+        "",
+        "Terminology glossary — follow these rulings exactly:",
+        '- "book": record a transaction, never a publication',
+        '- "Acme": keep untranslated',
+      ].join("\n"),
+    );
+  });
+
+  it("names the language the source is written in", async () => {
+    const made = project(MANIFEST, translation(), ["en-US", "es-ES"], "fr-FR");
+    provider();
+    await translate(made);
+
+    const [english, spanish] = calls();
+    expect(english.system).toContain(`from French (fr-FR) into ${languageLabel("en-US")} (en-US).`);
+    expect(spanish.system).toContain(`from French (fr-FR) into ${languageLabel("es-ES")} (es-ES).`);
+    expect(spanish.system).toContain("leaving such words in French is wrong");
+    // Nothing in a French project's prompt calls the source English.
+    expect(spanish.system).not.toContain("from English");
+    expect(spanish.system).not.toContain("in English");
+  });
+
+  it("names the language of a source locale that has a script and a region", async () => {
+    const made = project(MANIFEST, translation(), ["en-US"], "zh-Hant-TW");
+    provider();
+    await translate(made);
+    expect(calls()[0].system).toContain("from Chinese (zh-Hant-TW) into");
+    expect(calls()[0].system).toContain("leaving such words in Chinese is wrong");
+  });
+
   it("names the target language", async () => {
     const made = project();
     provider();
@@ -622,6 +686,198 @@ describe("per-locale settings", () => {
     await translate(made, { dryRun: true });
     expect(logged("fake:model-a [fake], thinking off")).toBe(true);
     expect(logged("fake:model-b [fake], thinking on")).toBe(true);
+  });
+});
+
+describe("a model that cannot stop thinking", () => {
+  const opus = (overrides: Record<string, unknown> = {}) =>
+    project(MANIFEST, translation({ model: "claude-opus-5-5", ...overrides }), ["es-ES"]);
+
+  /** Stand in for Anthropic: a count for the estimate, then the answers. */
+  function claude(): void {
+    vi.stubEnv("ANTHROPIC_TRANSLATION_KEY", "anthropic-test-key");
+    respond("count_tokens", () => json({ input_tokens: 120 }));
+    respond("/v1/messages", (request) => {
+      const user = (request.body as { messages: { content: string }[] }).messages[0].content;
+      const items = JSON.parse(user.slice(0, user.lastIndexOf("]") + 1)) as Item[];
+      const answer = Object.fromEntries(items.map((item) => [item.id, `[es] ${item.message}`]));
+      return json({
+        id: "msg_test",
+        type: "message",
+        role: "assistant",
+        model: "claude-opus-5-5",
+        content: [{ type: "text", text: JSON.stringify(answer) }],
+        stop_reason: "end_turn",
+        stop_sequence: null,
+        usage: { input_tokens: 100, output_tokens: 50 },
+      });
+    });
+  }
+
+  const sent = () =>
+    requests.filter((request) => !request.url.includes("count_tokens"))[0].body as Record<
+      string,
+      unknown
+    >;
+  const warned = (fragment: string) => warnings.some((line) => line.includes(fragment));
+
+  it("keeps thinking on at medium effort when thinking is switched off, and says so", async () => {
+    const made = opus({ thinking: false });
+    claude();
+    await translate(made);
+
+    expect(
+      warned(
+        'es-ES: Claude Opus 5.5 cannot run with thinking off — keeping thinking on at effort "medium".',
+      ),
+    ).toBe(true);
+    expect(logged("Claude Opus 5.5 [anthropic], thinking on, effort medium")).toBe(true);
+    expect(sent().model).toBe("claude-opus-5-5");
+    expect(sent().thinking).toBeUndefined();
+    expect(sent().output_config).toEqual({ effort: "medium" });
+    expect(readCatalog(made.config, made.dir, "es-ES").h1).toBe("[es] Save");
+  });
+
+  it("does the same for --no-thinking, and leaves an effort that was chosen alone", async () => {
+    const made = opus({ thinking: true });
+    claude();
+    await translate(made, { yes: true, noThinking: true, effort: "low" });
+
+    expect(warned('keeping thinking on at effort "low"')).toBe(true);
+    expect(sent().thinking).toBeUndefined();
+    expect(sent().output_config).toEqual({ effort: "low" });
+  });
+
+  it("says nothing and sends no effort when thinking was left on", async () => {
+    const made = opus({ thinking: true });
+    claude();
+    await translate(made);
+
+    expect(warned("cannot run with thinking off")).toBe(false);
+    expect(sent().thinking).toBeUndefined();
+    expect(sent().output_config).toBeUndefined();
+  });
+});
+
+describe("language weights in the estimate", () => {
+  /** The output figure of the Estimate line. */
+  const estimatedOutput = () => {
+    const line = logs.find((entry) => entry.includes("Estimate:")) ?? "";
+    return Number(/~([\d.,\s]+) output/.exec(line)?.[1].replace(/\D/g, ""));
+  };
+  /** What the estimate should say for the three messages of MANIFEST, thinking off. */
+  const expectedOutput = (tokensPerSourceChar: number) =>
+    Math.round(("Save".length + "Wire".length + "Hello {name}".length) * tokensPerSourceChar + 3 * 15.5);
+
+  it("weighs the output for the target language, and shows the weight", async () => {
+    const made = project(MANIFEST, translation(), ["es-ES", "zh-CN"]);
+    provider();
+    await translate(made, { dryRun: true });
+
+    expect(logged("Language weights (output tokens against the same text in the source language):")).toBe(
+      true,
+    );
+    // An unmeasured provider gets the average of the measured tokenizers.
+    const spanish = languageWeight("en-US", "es-ES", null)!;
+    const chinese = languageWeight("en-US", "zh-CN", null)!;
+    expect(logged(`  es-ES    ${spanish.factor.toFixed(2)}×  base table`)).toBe(true);
+    expect(logged(`  zh-CN    ${chinese.factor.toFixed(2)}×  base table`)).toBe(true);
+    expect(estimatedOutput()).toBe(
+      expectedOutput(spanish.tokensPerSourceChar) + expectedOutput(chinese.tokensPerSourceChar),
+    );
+  });
+
+  it("uses the tokenizer the config names for a model", async () => {
+    const made = project(
+      MANIFEST,
+      translation({
+        models: { "fake:model-a": { inputPerMTok: 1, outputPerMTok: 2, tokenizer: "o200k_base" } },
+      }),
+      ["es-ES"],
+    );
+    provider();
+    await translate(made, { dryRun: true });
+    expect(estimatedOutput()).toBe(
+      expectedOutput(languageWeight("en-US", "es-ES", "o200k_base")!.tokensPerSourceChar),
+    );
+  });
+
+  it("refuses a tokenizer that was never measured", async () => {
+    const made = project(
+      MANIFEST,
+      translation({
+        models: { "fake:model-a": { inputPerMTok: 1, outputPerMTok: 2, tokenizer: "made-up" } },
+      }),
+      ["es-ES"],
+    );
+    provider();
+    await expect(translate(made, { dryRun: true })).rejects.toThrow(
+      'tokenizer "made-up" has not been measured',
+    );
+  });
+
+  it("leans on what the project has already translated", async () => {
+    const long = "word ".repeat(1000).trim();
+    const made = project(
+      { ...MANIFEST, big: { message: long, origins: ["src/app/home.tsx:20"] } },
+      translation(),
+      ["es-ES"],
+    );
+    // The project's own Spanish runs exactly twice as long as its source.
+    writeCatalog(made.config, made.dir, "es-ES", { big: `${long} ${long}` });
+    provider();
+    await translate(made, { dryRun: true });
+
+    const sample = { sourceChars: long.length, targetChars: long.length * 2 + 1 };
+    const weight = languageWeight("en-US", "es-ES", null, sample)!;
+    expect(weight.projectShare).toBeGreaterThan(0.45);
+    expect(logged(`${Math.round(weight.projectShare * 100)}% from this project`)).toBe(true);
+    expect(estimatedOutput()).toBe(expectedOutput(weight.tokensPerSourceChar));
+  });
+
+  it("falls back to the source length for a language with no weight, and says so", async () => {
+    const made = project(MANIFEST, translation(), ["la-VA"]);
+    provider();
+    await translate(made, { dryRun: true });
+
+    expect(logged("  la-VA     none   no FLORES-200 match, so estimated from the source length alone")).toBe(
+      true,
+    );
+    const flat = (message: string) => Math.ceil(message.length / 3.6);
+    expect(estimatedOutput()).toBe(
+      Math.round(flat("Save") + flat("Wire") + flat("Hello {name}") + 3 * 15.5),
+    );
+  });
+});
+
+describe("an input count that fails", () => {
+  const made = () =>
+    project(MANIFEST, translation({ model: "claude-opus-5-5", thinking: true }), ["es-ES"]);
+  const NOTE = "(Input tokens could not be counted:";
+
+  it("says the input figure is a guess, with the reason, and still estimates", async () => {
+    vi.stubEnv("ANTHROPIC_TRANSLATION_KEY", "anthropic-test-key");
+    respond("count_tokens", () =>
+      json(
+        { type: "error", error: { type: "authentication_error", message: "invalid test key" } },
+        401,
+      ),
+    );
+    await translate(made(), { dryRun: true });
+
+    const note = logs.find((line) => line.startsWith(NOTE)) ?? "";
+    expect(note).toContain("invalid test key");
+    expect(note.endsWith(". The input figure is a rough guess.)")).toBe(true);
+    expect(logged(/Estimate: 3 messages · 1 requests · ~\d/)).toBe(true);
+  });
+
+  it("says nothing when the count works", async () => {
+    vi.stubEnv("ANTHROPIC_TRANSLATION_KEY", "anthropic-test-key");
+    respond("count_tokens", () => json({ input_tokens: 120 }));
+    await translate(made(), { dryRun: true });
+
+    expect(logs.some((line) => line.startsWith(NOTE))).toBe(false);
+    expect(logged("~120 input")).toBe(true);
   });
 });
 

@@ -168,7 +168,7 @@ let warnedMsgWithoutLoader = false;
  * locale:
  *
  *   // config (module scope)
- *   label: msg("Admin", { context: "hub module name" }),
+ *   label: msg("Admin", { context: "module name" }),
  *   // render site
  *   const t = useT();
  *   <span>{t(module.label)}</span>
