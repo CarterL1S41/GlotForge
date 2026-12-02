@@ -1,5 +1,17 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { readCatalog, writeCatalog, writeManifest } from "../../src/cli/catalog";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
+import {
+  readCatalog,
+  writeCatalog,
+  writeManifest,
+} from "../../src/cli/catalog";
 import { loadConfig } from "../../src/cli/config";
 import { languageLabel } from "../../src/cli/status";
 import { runTranslate, type TranslateOptions } from "../../src/cli/translate";
@@ -15,7 +27,12 @@ import {
   text,
   type RecordedRequest,
 } from "../helpers/network";
-import { configFile, fileExists, makeProject, removeProjects } from "../helpers/project";
+import {
+  configFile,
+  fileExists,
+  makeProject,
+  removeProjects,
+} from "../helpers/project";
 
 /**
  * translate is the command that spends money, so these tests run it for
@@ -60,7 +77,11 @@ afterEach(() => {
 
 const MANIFEST: Manifest = {
   h1: { message: "Save", origins: ["src/app/home.tsx:2"] },
-  h2: { message: "Wire", context: "wire as in wire request", origins: ["src/app/audits/page.tsx:3"] },
+  h2: {
+    message: "Wire",
+    context: "wire as in wire request",
+    origins: ["src/app/audits/page.tsx:3"],
+  },
   h3: { message: "Hello {name}", origins: ["src/app/audits/page.tsx:9"] },
 };
 
@@ -70,7 +91,10 @@ function translation(overrides: Record<string, unknown> = {}) {
     thinking: false,
     concurrency: 1,
     appContext: "Acme Dashboard, internal finance tooling.",
-    glossary: { book: "record a transaction, never a publication", Acme: "keep untranslated" },
+    glossary: {
+      book: "record a transaction, never a publication",
+      Acme: "keep untranslated",
+    },
     providers: { fake: { baseUrl: "http://provider.test/v1", apiKeyEnv: "" } },
     models: {
       "fake:model-a": { inputPerMTok: 1, outputPerMTok: 2 },
@@ -86,7 +110,9 @@ function project(
   locales = ["es-ES", "fr-FR"],
   sourceLocale = "en-US",
 ) {
-  const dir = makeProject(configFile({ locales, sourceLocale, translation: settings }));
+  const dir = makeProject(
+    configFile({ locales, sourceLocale, translation: settings }),
+  );
   const config = loadConfig(dir);
   writeManifest(config, dir, manifest);
   return { dir, config };
@@ -109,7 +135,11 @@ async function translate(
 }
 
 const logged = (fragment: string | RegExp) =>
-  logs.some((line) => (typeof fragment === "string" ? line.includes(fragment) : fragment.test(line)));
+  logs.some((line) =>
+    typeof fragment === "string"
+      ? line.includes(fragment)
+      : fragment.test(line),
+  );
 
 /* ------------------------------- the provider ------------------------------- */
 
@@ -172,17 +202,27 @@ function provider(options: ProviderOptions = {}): void {
       attempts.set(key, attempt);
       attemptOf.set(item.id, attempt);
     }
-    const replaced = options.reply?.(call, attemptOf.get(call.items[0]?.id) ?? 1);
+    const replaced = options.reply?.(
+      call,
+      attemptOf.get(call.items[0]?.id) ?? 1,
+    );
     if (replaced) return replaced;
     const answer: Record<string, string> = {};
     for (const item of call.items) {
-      const translated = (options.translate ?? labelled)(item, call, attemptOf.get(item.id) ?? 1);
+      const translated = (options.translate ?? labelled)(
+        item,
+        call,
+        attemptOf.get(item.id) ?? 1,
+      );
       if (translated !== undefined) answer[item.id] = translated;
     }
     const content = JSON.stringify(answer);
     return json({
       choices: [
-        { message: { content: options.wrap ? options.wrap(content) : content }, finish_reason: "stop" },
+        {
+          message: { content: options.wrap ? options.wrap(content) : content },
+          finish_reason: "stop",
+        },
       ],
       usage: options.usage ?? { prompt_tokens: 100, completion_tokens: 50 },
     });
@@ -221,7 +261,11 @@ describe("what gets translated", () => {
   it("sends only what a catalog is missing, and leaves the rest as it was", async () => {
     const made = project();
     writeCatalog(made.config, made.dir, "es-ES", { h1: "Guardar" });
-    writeCatalog(made.config, made.dir, "fr-FR", { h1: "A", h2: "B", h3: "C {name}" });
+    writeCatalog(made.config, made.dir, "fr-FR", {
+      h1: "A",
+      h2: "B",
+      h3: "C {name}",
+    });
     provider();
     await translate(made);
 
@@ -234,13 +278,21 @@ describe("what gets translated", () => {
       h2: "[es-ES] Wire",
       h3: "[es-ES] Hello {name}",
     });
-    expect(readCatalog(made.config, made.dir, "fr-FR")).toEqual({ h1: "A", h2: "B", h3: "C {name}" });
+    expect(readCatalog(made.config, made.dir, "fr-FR")).toEqual({
+      h1: "A",
+      h2: "B",
+      h3: "C {name}",
+    });
   });
 
   it("sends nothing when every catalog is complete", async () => {
     const made = project();
     for (const locale of ["es-ES", "fr-FR"]) {
-      writeCatalog(made.config, made.dir, locale, { h1: "A", h2: "B", h3: "C {name}" });
+      writeCatalog(made.config, made.dir, locale, {
+        h1: "A",
+        h2: "B",
+        h3: "C {name}",
+      });
     }
     provider();
     await translate(made);
@@ -250,7 +302,11 @@ describe("what gets translated", () => {
 
   it("translates again with --force", async () => {
     const made = project();
-    writeCatalog(made.config, made.dir, "es-ES", { h1: "Guardar", h2: "B", h3: "C {name}" });
+    writeCatalog(made.config, made.dir, "es-ES", {
+      h1: "Guardar",
+      h2: "B",
+      h3: "C {name}",
+    });
     provider();
     await translate(made, { yes: true, force: true, locales: ["es-ES"] });
     expect(calls()[0].items.map((item) => item.id)).toEqual(["h1", "h2", "h3"]);
@@ -268,30 +324,42 @@ describe("what gets translated", () => {
   it("refuses a locale the config does not list", async () => {
     const made = project();
     provider();
-    await expect(translate(made, { yes: true, locales: ["de-DE"] })).rejects.toThrow(
-      'locale "de-DE" is not in i18n.config.json',
-    );
+    await expect(
+      translate(made, { yes: true, locales: ["de-DE"] }),
+    ).rejects.toThrow('locale "de-DE" is not in i18n.config.json');
     expect(requests).toHaveLength(0);
   });
 
   it("keeps to messages from the files --include names", async () => {
     const made = project();
     provider();
-    await translate(made, { yes: true, locales: ["es-ES"], include: ["src/app/audits/**"] });
+    await translate(made, {
+      yes: true,
+      locales: ["es-ES"],
+      include: ["src/app/audits/**"],
+    });
     expect(calls()[0].items.map((item) => item.id)).toEqual(["h2", "h3"]);
-    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toEqual(["h2", "h3"]);
+    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toEqual([
+      "h2",
+      "h3",
+    ]);
   });
 
   it("skips messages that only come from files --exclude names", async () => {
     const made = project();
     provider();
-    await translate(made, { yes: true, locales: ["es-ES"], exclude: ["src/app/audits/**"] });
+    await translate(made, {
+      yes: true,
+      locales: ["es-ES"],
+      exclude: ["src/app/audits/**"],
+    });
     expect(calls()[0].items.map((item) => item.id)).toEqual(["h1"]);
   });
 
   it("splits the work into batches", async () => {
     const manifest: Manifest = {};
-    for (let i = 1; i <= 5; i++) manifest[`m${i}`] = { message: `Message ${i}`, origins: ["src/a.tsx:1"] };
+    for (let i = 1; i <= 5; i++)
+      manifest[`m${i}`] = { message: `Message ${i}`, origins: ["src/a.tsx:1"] };
     const made = project(manifest);
     provider();
     await translate(made, { yes: true, locales: ["es-ES"], batchSize: 2 });
@@ -300,7 +368,9 @@ describe("what gets translated", () => {
       ["m3", "m4"],
       ["m5"],
     ]);
-    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toHaveLength(5);
+    expect(
+      Object.keys(readCatalog(made.config, made.dir, "es-ES")),
+    ).toHaveLength(5);
   });
 });
 
@@ -333,21 +403,27 @@ describe("before spending", () => {
     expect(fileExists(made.dir, "i18n/catalog/es-ES.json")).toBe(false);
   });
 
-  it.each([["y"], ["Y"], ["yes"], [" yes "]])("goes ahead when the answer is %j", async (answer) => {
-    const made = project();
-    provider();
-    prompt.answer = answer;
-    await translate(made, { locales: ["es-ES"] });
-    expect(requests).toHaveLength(1);
-  });
+  it.each([["y"], ["Y"], ["yes"], [" yes "]])(
+    "goes ahead when the answer is %j",
+    async (answer) => {
+      const made = project();
+      provider();
+      prompt.answer = answer;
+      await translate(made, { locales: ["es-ES"] });
+      expect(requests).toHaveLength(1);
+    },
+  );
 
-  it.each([[""], ["no"], ["yep"], ["maybe"]])("stops when the answer is %j", async (answer) => {
-    const made = project();
-    provider();
-    prompt.answer = answer;
-    await translate(made, { locales: ["es-ES"] });
-    expect(requests).toHaveLength(0);
-  });
+  it.each([[""], ["no"], ["yep"], ["maybe"]])(
+    "stops when the answer is %j",
+    async (answer) => {
+      const made = project();
+      provider();
+      prompt.answer = answer;
+      await translate(made, { locales: ["es-ES"] });
+      expect(requests).toHaveLength(0);
+    },
+  );
 
   it("does not ask with --yes", async () => {
     const made = project();
@@ -403,8 +479,12 @@ describe("the prompt", () => {
     await translate(made);
 
     const [english, spanish] = calls();
-    expect(english.system).toContain(`from French (fr-FR) into ${languageLabel("en-US")} (en-US).`);
-    expect(spanish.system).toContain(`from French (fr-FR) into ${languageLabel("es-ES")} (es-ES).`);
+    expect(english.system).toContain(
+      `from French (fr-FR) into ${languageLabel("en-US")} (en-US).`,
+    );
+    expect(spanish.system).toContain(
+      `from French (fr-FR) into ${languageLabel("es-ES")} (es-ES).`,
+    );
     expect(spanish.system).toContain("leaving such words in French is wrong");
     // Nothing in a French project's prompt calls the source English.
     expect(spanish.system).not.toContain("from English");
@@ -416,7 +496,9 @@ describe("the prompt", () => {
     provider();
     await translate(made);
     expect(calls()[0].system).toContain("from Chinese (zh-Hant-TW) into");
-    expect(calls()[0].system).toContain("leaving such words in Chinese is wrong");
+    expect(calls()[0].system).toContain(
+      "leaving such words in Chinese is wrong",
+    );
   });
 
   it("names the target language", async () => {
@@ -433,14 +515,21 @@ describe("the prompt", () => {
     provider();
     await translate(made, { yes: true, locales: ["es-ES"] });
     const { system } = calls()[0];
-    expect(system).toContain("About this application:\nAcme Dashboard, internal finance tooling.");
+    expect(system).toContain(
+      "About this application:\nAcme Dashboard, internal finance tooling.",
+    );
     expect(system).toContain("Terminology glossary");
-    expect(system).toContain('- "book": record a transaction, never a publication');
+    expect(system).toContain(
+      '- "book": record a transaction, never a publication',
+    );
     expect(system).toContain('- "Acme": keep untranslated');
   });
 
   it("leaves those sections out when the config has neither", async () => {
-    const made = project(MANIFEST, translation({ appContext: "", glossary: {} }));
+    const made = project(
+      MANIFEST,
+      translation({ appContext: "", glossary: {} }),
+    );
     provider();
     await translate(made, { yes: true, locales: ["es-ES"] });
     const { system } = calls()[0];
@@ -453,7 +542,9 @@ describe("the prompt", () => {
     provider();
     await translate(made, { yes: true, locales: ["es-ES"] });
     const { system } = calls()[0];
-    expect(system).toContain("{name} placeholders must appear in the translation exactly");
+    expect(system).toContain(
+      "{name} placeholders must appear in the translation exactly",
+    );
     expect(system).toContain("<tag>...</tag>");
     expect(system).toContain("plural");
   });
@@ -471,7 +562,8 @@ describe("the prompt", () => {
 
   it("sends the same system prompt for every batch of a locale, so it can be cached", async () => {
     const manifest: Manifest = {};
-    for (let i = 1; i <= 4; i++) manifest[`m${i}`] = { message: `Message ${i}`, origins: ["src/a.tsx:1"] };
+    for (let i = 1; i <= 4; i++)
+      manifest[`m${i}`] = { message: `Message ${i}`, origins: ["src/a.tsx:1"] };
     const made = project(manifest);
     provider();
     await translate(made, { yes: true, locales: ["es-ES"], batchSize: 2 });
@@ -495,14 +587,17 @@ describe("answers it cannot use", () => {
     // Only the one that failed is sent again, with a note saying why.
     expect(retry.items.map((item) => item.id)).toEqual(["h3"]);
     expect(retry.user).toContain("missing or structurally invalid");
-    expect(readCatalog(made.config, made.dir, "es-ES").h3).toBe("[es-ES] Hello {name}");
+    expect(readCatalog(made.config, made.dir, "es-ES").h3).toBe(
+      "[es-ES] Hello {name}",
+    );
     expect(process.exitCode).toBeUndefined();
   });
 
   it("skips it when the second answer is no better, and keeps it out of the catalog", async () => {
     const made = project();
     provider({
-      translate: (item, call) => (item.id === "h3" ? "Hola {nombre}" : labelled(item, call)),
+      translate: (item, call) =>
+        item.id === "h3" ? "Hola {nombre}" : labelled(item, call),
     });
     await translate(made, { yes: true, locales: ["es-ES"] });
 
@@ -512,7 +607,11 @@ describe("answers it cannot use", () => {
       h2: "[es-ES] Wire",
     });
     expect(logged("1 message(s) skipped:")).toBe(true);
-    expect(logged("es-ES h3: translation missing or structurally invalid after retry")).toBe(true);
+    expect(
+      logged(
+        "es-ES h3: translation missing or structurally invalid after retry",
+      ),
+    ).toBe(true);
     expect(logged(/Done: 2\/3 translated/)).toBe(true);
     expect(process.exitCode).toBe(1);
   });
@@ -523,7 +622,10 @@ describe("answers it cannot use", () => {
     ["an empty string", "   "],
   ])("treats %s the same way", async (_name, bad) => {
     const made = project();
-    provider({ translate: (item, call) => (item.id === "h3" ? bad : labelled(item, call)) });
+    provider({
+      translate: (item, call) =>
+        item.id === "h3" ? bad : labelled(item, call),
+    });
     await translate(made, { yes: true, locales: ["es-ES"] });
     expect(readCatalog(made.config, made.dir, "es-ES").h3).toBeUndefined();
     expect(process.exitCode).toBe(1);
@@ -543,10 +645,17 @@ describe("answers it cannot use", () => {
 
   it("reads an answer wrapped in a code fence or commentary", async () => {
     const made = project();
-    provider({ wrap: (answer) => "Here are the translations:\n```json\n" + answer + "\n```\nDone." });
+    provider({
+      wrap: (answer) =>
+        "Here are the translations:\n```json\n" + answer + "\n```\nDone.",
+    });
     await translate(made, { yes: true, locales: ["es-ES"] });
     expect(calls()).toHaveLength(1);
-    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toEqual(["h1", "h2", "h3"]);
+    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toEqual([
+      "h1",
+      "h2",
+      "h3",
+    ]);
   });
 
   it("gives up on an answer that is not JSON at all", async () => {
@@ -574,9 +683,11 @@ describe("answers it cannot use", () => {
     provider({ reply: () => finished("length") });
     await translate(made, { yes: true, locales: ["es-ES"] });
     expect(calls()).toHaveLength(1);
-    expect(logged(/es-ES h1: output truncated .* raise translation\.maxTokens or lower batchSize/)).toBe(
-      true,
-    );
+    expect(
+      logged(
+        /es-ES h1: output truncated .* raise translation\.maxTokens or lower batchSize/,
+      ),
+    ).toBe(true);
     expect(process.exitCode).toBe(1);
   });
 });
@@ -585,11 +696,18 @@ describe("network trouble", () => {
   it("tries a failed request once more", async () => {
     const made = project();
     provider({
-      reply: (_call, attempt) => (attempt === 1 ? text("server exploded", 500, "Server Error") : undefined),
+      reply: (_call, attempt) =>
+        attempt === 1
+          ? text("server exploded", 500, "Server Error")
+          : undefined,
     });
     await translate(made, { yes: true, locales: ["es-ES"] });
     expect(calls()).toHaveLength(2);
-    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toEqual(["h1", "h2", "h3"]);
+    expect(Object.keys(readCatalog(made.config, made.dir, "es-ES"))).toEqual([
+      "h1",
+      "h2",
+      "h3",
+    ]);
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -598,30 +716,38 @@ describe("network trouble", () => {
     provider({ reply: () => text("server exploded", 500, "Server Error") });
     await translate(made, { yes: true, locales: ["es-ES"] });
     expect(calls()).toHaveLength(2);
-    expect(logged("es-ES h1: fake 500 Server Error: server exploded")).toBe(true);
+    expect(logged("es-ES h1: fake 500 Server Error: server exploded")).toBe(
+      true,
+    );
     expect(process.exitCode).toBe(1);
   });
 
   it("keeps what earlier batches translated when a later one fails", async () => {
     const manifest: Manifest = {};
-    for (let i = 1; i <= 4; i++) manifest[`m${i}`] = { message: `Message ${i}`, origins: ["src/a.tsx:1"] };
+    for (let i = 1; i <= 4; i++)
+      manifest[`m${i}`] = { message: `Message ${i}`, origins: ["src/a.tsx:1"] };
     const made = project(manifest);
     provider({
       reply: (call) =>
-        call.items[0].id === "m3" ? text("server exploded", 500, "Server Error") : undefined,
+        call.items[0].id === "m3"
+          ? text("server exploded", 500, "Server Error")
+          : undefined,
     });
     await translate(made, { yes: true, locales: ["es-ES"], batchSize: 2 });
     expect(readCatalog(made.config, made.dir, "es-ES")).toEqual({
       m1: "[es-ES] Message 1",
       m2: "[es-ES] Message 2",
     });
-    expect(logged("Re-run \"glotforge translate\" to retry the skipped messages.")).toBe(true);
+    expect(
+      logged('Re-run "glotforge translate" to retry the skipped messages.'),
+    ).toBe(true);
   });
 });
 
 describe("per-locale settings", () => {
   const overrides = { "fr-FR": { model: "fake:model-b", thinking: true } };
-  const byLocale = () => Object.fromEntries(calls().map((call) => [call.locale, call.body]));
+  const byLocale = () =>
+    Object.fromEntries(calls().map((call) => [call.locale, call.body]));
 
   it("runs each locale on its own model and thinking", async () => {
     const made = project(MANIFEST, translation({ overrides }));
@@ -665,7 +791,11 @@ describe("per-locale settings", () => {
 
     const fromFlag = project(MANIFEST, translation({ effort: "low" }));
     provider();
-    await translate(fromFlag, { yes: true, locales: ["es-ES"], effort: "high" });
+    await translate(fromFlag, {
+      yes: true,
+      locales: ["es-ES"],
+      effort: "high",
+    });
     expect(calls()[0].body.reasoning_effort).toBe("high");
   });
 
@@ -673,9 +803,11 @@ describe("per-locale settings", () => {
     const made = project();
     provider();
     await translate(made, { yes: true, locales: ["es-ES"], effort: "max" });
-    expect(warnings.some((line) => line.includes('thinking cannot be disabled at effort "max"'))).toBe(
-      true,
-    );
+    expect(
+      warnings.some((line) =>
+        line.includes('thinking cannot be disabled at effort "max"'),
+      ),
+    ).toBe(true);
     // This provider has no level above high.
     expect(calls()[0].body.reasoning_effort).toBe("high");
   });
@@ -691,16 +823,23 @@ describe("per-locale settings", () => {
 
 describe("a model that cannot stop thinking", () => {
   const opus = (overrides: Record<string, unknown> = {}) =>
-    project(MANIFEST, translation({ model: "claude-opus-5-5", ...overrides }), ["es-ES"]);
+    project(MANIFEST, translation({ model: "claude-opus-5-5", ...overrides }), [
+      "es-ES",
+    ]);
 
   /** Stand in for Anthropic: a count for the estimate, then the answers. */
   function claude(): void {
     vi.stubEnv("ANTHROPIC_TRANSLATION_KEY", "anthropic-test-key");
     respond("count_tokens", () => json({ input_tokens: 120 }));
     respond("/v1/messages", (request) => {
-      const user = (request.body as { messages: { content: string }[] }).messages[0].content;
-      const items = JSON.parse(user.slice(0, user.lastIndexOf("]") + 1)) as Item[];
-      const answer = Object.fromEntries(items.map((item) => [item.id, `[es] ${item.message}`]));
+      const user = (request.body as { messages: { content: string }[] })
+        .messages[0].content;
+      const items = JSON.parse(
+        user.slice(0, user.lastIndexOf("]") + 1),
+      ) as Item[];
+      const answer = Object.fromEntries(
+        items.map((item) => [item.id, `[es] ${item.message}`]),
+      );
       return json({
         id: "msg_test",
         type: "message",
@@ -715,11 +854,10 @@ describe("a model that cannot stop thinking", () => {
   }
 
   const sent = () =>
-    requests.filter((request) => !request.url.includes("count_tokens"))[0].body as Record<
-      string,
-      unknown
-    >;
-  const warned = (fragment: string) => warnings.some((line) => line.includes(fragment));
+    requests.filter((request) => !request.url.includes("count_tokens"))[0]
+      .body as Record<string, unknown>;
+  const warned = (fragment: string) =>
+    warnings.some((line) => line.includes(fragment));
 
   it("keeps thinking on at medium effort when thinking is switched off, and says so", async () => {
     const made = opus({ thinking: false });
@@ -731,7 +869,9 @@ describe("a model that cannot stop thinking", () => {
         'es-ES: Claude Opus 5.5 cannot run with thinking off — keeping thinking on at effort "medium".',
       ),
     ).toBe(true);
-    expect(logged("Claude Opus 5.5 [anthropic], thinking on, effort medium")).toBe(true);
+    expect(
+      logged("Claude Opus 5.5 [anthropic], thinking on, effort medium"),
+    ).toBe(true);
     expect(sent().model).toBe("claude-opus-5-5");
     expect(sent().thinking).toBeUndefined();
     expect(sent().output_config).toEqual({ effort: "medium" });
@@ -767,38 +907,99 @@ describe("language weights in the estimate", () => {
   };
   /** What the estimate should say for the three messages of MANIFEST, thinking off. */
   const expectedOutput = (tokensPerSourceChar: number) =>
-    Math.round(("Save".length + "Wire".length + "Hello {name}".length) * tokensPerSourceChar + 3 * 15.5);
+    Math.round(
+      ("Save".length + "Wire".length + "Hello {name}".length) *
+        tokensPerSourceChar +
+        3 * 15.5,
+    );
 
   it("weighs the output for the target language, and shows the weight", async () => {
     const made = project(MANIFEST, translation(), ["es-ES", "zh-CN"]);
     provider();
     await translate(made, { dryRun: true });
 
-    expect(logged("Language weights (output tokens against the same text in the source language):")).toBe(
-      true,
-    );
+    expect(
+      logged(
+        "Language weights (output tokens against the same text in the source language):",
+      ),
+    ).toBe(true);
     // An unmeasured provider gets the average of the measured tokenizers.
     const spanish = languageWeight("en-US", "es-ES", null)!;
     const chinese = languageWeight("en-US", "zh-CN", null)!;
-    expect(logged(`  es-ES    ${spanish.factor.toFixed(2)}×  base table`)).toBe(true);
-    expect(logged(`  zh-CN    ${chinese.factor.toFixed(2)}×  base table`)).toBe(true);
-    expect(estimatedOutput()).toBe(
-      expectedOutput(spanish.tokensPerSourceChar) + expectedOutput(chinese.tokensPerSourceChar),
+    expect(logged(`  es-ES    ${spanish.factor.toFixed(2)}×  base table`)).toBe(
+      true,
     );
+    expect(logged(`  zh-CN    ${chinese.factor.toFixed(2)}×  base table`)).toBe(
+      true,
+    );
+    expect(estimatedOutput()).toBe(
+      expectedOutput(spanish.tokensPerSourceChar) +
+        expectedOutput(chinese.tokensPerSourceChar),
+    );
+  });
+
+  it("adds an allowance for thinking when thinking is on, as one figure", async () => {
+    const made = project(MANIFEST, translation({ thinking: true }), ["es-ES"]);
+    provider();
+    await translate(made, { dryRun: true });
+
+    // A model nobody has measured is allowed 120 tokens of thinking a message.
+    const answer = expectedOutput(
+      languageWeight("en-US", "es-ES", null)!.tokensPerSourceChar,
+    );
+    expect(estimatedOutput()).toBe(answer + 3 * 120);
+    expect(logs.find((entry) => entry.includes("Estimate:"))).not.toContain(
+      " to ",
+    );
+  });
+
+  it("uses the allowance measured for the model, where there is one", async () => {
+    vi.stubEnv("ANTHROPIC_TRANSLATION_KEY", "anthropic-test-key");
+    respond("count_tokens", () => json({ input_tokens: 120 }));
+    const weight = (model: string) =>
+      languageWeight(
+        "en-US",
+        "es-ES",
+        model === "claude-haiku-4-5" ? model : "claude-opus-5-5",
+      )!;
+    const estimateOn = async (model: string) => {
+      const made = project(MANIFEST, translation({ model, thinking: true }), [
+        "es-ES",
+      ]);
+      await translate(made, { dryRun: true });
+      return (
+        estimatedOutput() - expectedOutput(weight(model).tokensPerSourceChar)
+      );
+    };
+
+    // Measured on real runs: Opus 5.5 thinks little, Opus 5 and Sonnet 5 a lot.
+    expect(await estimateOn("claude-opus-5-5")).toBe(3 * 10);
+    expect(await estimateOn("claude-opus-5")).toBe(3 * 100);
+    expect(await estimateOn("claude-sonnet-5")).toBe(3 * 115);
+    // Not measured, so the cautious default.
+    expect(await estimateOn("claude-haiku-5-5")).toBe(3 * 120);
   });
 
   it("uses the tokenizer the config names for a model", async () => {
     const made = project(
       MANIFEST,
       translation({
-        models: { "fake:model-a": { inputPerMTok: 1, outputPerMTok: 2, tokenizer: "o200k_base" } },
+        models: {
+          "fake:model-a": {
+            inputPerMTok: 1,
+            outputPerMTok: 2,
+            tokenizer: "o200k_base",
+          },
+        },
       }),
       ["es-ES"],
     );
     provider();
     await translate(made, { dryRun: true });
     expect(estimatedOutput()).toBe(
-      expectedOutput(languageWeight("en-US", "es-ES", "o200k_base")!.tokensPerSourceChar),
+      expectedOutput(
+        languageWeight("en-US", "es-ES", "o200k_base")!.tokensPerSourceChar,
+      ),
     );
   });
 
@@ -806,7 +1007,13 @@ describe("language weights in the estimate", () => {
     const made = project(
       MANIFEST,
       translation({
-        models: { "fake:model-a": { inputPerMTok: 1, outputPerMTok: 2, tokenizer: "made-up" } },
+        models: {
+          "fake:model-a": {
+            inputPerMTok: 1,
+            outputPerMTok: 2,
+            tokenizer: "made-up",
+          },
+        },
       }),
       ["es-ES"],
     );
@@ -828,10 +1035,15 @@ describe("language weights in the estimate", () => {
     provider();
     await translate(made, { dryRun: true });
 
-    const sample = { sourceChars: long.length, targetChars: long.length * 2 + 1 };
+    const sample = {
+      sourceChars: long.length,
+      targetChars: long.length * 2 + 1,
+    };
     const weight = languageWeight("en-US", "es-ES", null, sample)!;
     expect(weight.projectShare).toBeGreaterThan(0.45);
-    expect(logged(`${Math.round(weight.projectShare * 100)}% from this project`)).toBe(true);
+    expect(
+      logged(`${Math.round(weight.projectShare * 100)}% from this project`),
+    ).toBe(true);
     expect(estimatedOutput()).toBe(expectedOutput(weight.tokensPerSourceChar));
   });
 
@@ -840,9 +1052,11 @@ describe("language weights in the estimate", () => {
     provider();
     await translate(made, { dryRun: true });
 
-    expect(logged("  la-VA     none   no FLORES-200 match, so estimated from the source length alone")).toBe(
-      true,
-    );
+    expect(
+      logged(
+        "  la-VA     none   no FLORES-200 match, so estimated from the source length alone",
+      ),
+    ).toBe(true);
     const flat = (message: string) => Math.ceil(message.length / 3.6);
     expect(estimatedOutput()).toBe(
       Math.round(flat("Save") + flat("Wire") + flat("Hello {name}") + 3 * 15.5),
@@ -852,14 +1066,21 @@ describe("language weights in the estimate", () => {
 
 describe("an input count that fails", () => {
   const made = () =>
-    project(MANIFEST, translation({ model: "claude-opus-5-5", thinking: true }), ["es-ES"]);
+    project(
+      MANIFEST,
+      translation({ model: "claude-opus-5-5", thinking: true }),
+      ["es-ES"],
+    );
   const NOTE = "(Input tokens could not be counted:";
 
   it("says the input figure is a guess, with the reason, and still estimates", async () => {
     vi.stubEnv("ANTHROPIC_TRANSLATION_KEY", "anthropic-test-key");
     respond("count_tokens", () =>
       json(
-        { type: "error", error: { type: "authentication_error", message: "invalid test key" } },
+        {
+          type: "error",
+          error: { type: "authentication_error", message: "invalid test key" },
+        },
         401,
       ),
     );
@@ -894,7 +1115,10 @@ describe("cost", () => {
   });
 
   it("prices each locale at its own model's rates", async () => {
-    const made = project(MANIFEST, translation({ overrides: { "fr-FR": { model: "fake:model-b" } } }));
+    const made = project(
+      MANIFEST,
+      translation({ overrides: { "fr-FR": { model: "fake:model-b" } } }),
+    );
     provider({ usage });
     await translate(made);
     // model-a: $0.0020, model-b: (1000 x $3 + 500 x $4) per million = $0.0050.
@@ -913,10 +1137,17 @@ describe("cost", () => {
   });
 
   it("reports $0 with a warning for a model with no price", async () => {
-    const made = project(MANIFEST, translation({ model: "fake:model-unpriced" }));
+    const made = project(
+      MANIFEST,
+      translation({ model: "fake:model-unpriced" }),
+    );
     provider({ usage });
     await translate(made, { yes: true, locales: ["es-ES"] });
-    expect(warnings.some((line) => line.includes('no pricing for "fake:model-unpriced"'))).toBe(true);
+    expect(
+      warnings.some((line) =>
+        line.includes('no pricing for "fake:model-unpriced"'),
+      ),
+    ).toBe(true);
     expect(logged("actual cost $0.0000")).toBe(true);
   });
 });

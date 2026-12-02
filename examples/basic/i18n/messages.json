@@ -1,0 +1,53 @@
+{
+  "1p68o9zi891": {
+    "message": "Wire",
+    "origins": [
+      "src/app.tsx:26"
+    ],
+    "context": "wire as in wire transfer"
+  },
+  "1y2rouwicrg": {
+    "message": "Search transactions",
+    "origins": [
+      "src/app.tsx:34"
+    ]
+  },
+  "24k8v4w9psd": {
+    "message": "Settings",
+    "origins": [
+      "src/app.tsx:5"
+    ],
+    "context": "page title"
+  },
+  "2a5gq1q0hsx": {
+    "message": "Contact <link>our team</link> before <bold>Friday</bold>",
+    "origins": [
+      "src/app.tsx:19"
+    ]
+  },
+  "cfndqd39b6": {
+    "message": "Welcome back, {name}",
+    "origins": [
+      "src/app.tsx:35"
+    ]
+  },
+  "dar1fx19k3": {
+    "message": "Hello, I am GlotForge.",
+    "origins": [
+      "src/app.tsx:14"
+    ],
+    "voice": "hello"
+  },
+  "dx3i6uwaql": {
+    "message": "{value, plural, =0 {No items} one {# item} other {# items}}",
+    "origins": [
+      "src/app.tsx:30"
+    ]
+  },
+  "uu77hu8ahw": {
+    "message": "Book the payment",
+    "origins": [
+      "src/app.tsx:41"
+    ]
+  }
+}

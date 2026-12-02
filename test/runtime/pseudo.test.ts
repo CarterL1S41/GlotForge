@@ -23,12 +23,18 @@ describe("pseudoize", () => {
 
   it("keeps the text the same length before the padding", () => {
     const out = [...pseudoize("Save your changes")];
-    expect(out.slice(0, "Save your changes".length).join("")).not.toContain(DOT);
-    expect(out.length).toBe("Save your changes".length + Math.round(lettersIn("Save your changes") * 0.4));
+    expect(out.slice(0, "Save your changes".length).join("")).not.toContain(
+      DOT,
+    );
+    expect(out.length).toBe(
+      "Save your changes".length +
+        Math.round(lettersIn("Save your changes") * 0.4),
+    );
   });
 
   it("pads by about forty percent of the letters", () => {
-    const padding = (text: string) => [...pseudoize(text)].filter((ch) => ch === DOT).length;
+    const padding = (text: string) =>
+      [...pseudoize(text)].filter((ch) => ch === DOT).length;
     expect(padding("abcdefghij")).toBe(4);
     expect(padding("Save")).toBe(2);
     expect(padding("Hi")).toBe(1);
@@ -37,7 +43,8 @@ describe("pseudoize", () => {
   });
 
   it("counts only letters toward the padding", () => {
-    const padding = (text: string) => [...pseudoize(text)].filter((ch) => ch === DOT).length;
+    const padding = (text: string) =>
+      [...pseudoize(text)].filter((ch) => ch === DOT).length;
     expect(padding("a b c d e")).toBe(2);
     expect(padding("12345 !?")).toBe(0);
   });

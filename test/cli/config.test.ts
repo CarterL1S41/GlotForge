@@ -1,3 +1,5 @@
+import fs from "fs";
+import path from "path";
 import { afterEach, describe, expect, it } from "vitest";
 import { loadConfig } from "../../src/cli/config";
 import { SENTENCE_TITLES } from "../../src/shared/speech";
@@ -19,6 +21,26 @@ function load(config: unknown) {
 function voice(settings: Record<string, unknown>) {
   return load({ locales: ["es-ES"], voice: settings }).voice;
 }
+
+describe("the config options page", () => {
+  it("lists every option the config has", () => {
+    const page = fs.readFileSync(
+      path.join(process.cwd(), "docs", "config.md"),
+      "utf8",
+    );
+    const config = load({ locales: ["es-ES"] });
+    const options = [
+      ...Object.keys(config),
+      ...Object.keys(config.translation),
+      ...Object.keys(config.voice),
+    ];
+    // An option added to the config and not to the page shows up here. The
+    // name opens a table row, however the table's columns are padded.
+    const listed = (name: string) =>
+      new RegExp(`^\\|\\s*\`${name}\`\\s*\\|`, "m").test(page);
+    expect(options.filter((name) => !listed(name))).toEqual([]);
+  });
+});
 
 describe("loadConfig", () => {
   it("fills in every default", () => {
@@ -83,7 +105,10 @@ describe("loadConfig", () => {
   });
 
   it("leaves the source locale out of the locales to translate into", () => {
-    expect(load({ locales: ["en-US", "es-ES", "fr-FR"] }).locales).toEqual(["es-ES", "fr-FR"]);
+    expect(load({ locales: ["en-US", "es-ES", "fr-FR"] }).locales).toEqual([
+      "es-ES",
+      "fr-FR",
+    ]);
     const french = load({ locales: ["en-US", "fr-FR"], sourceLocale: "fr-FR" });
     expect(french.sourceLocale).toBe("fr-FR");
     expect(french.locales).toEqual(["en-US"]);
@@ -118,7 +143,9 @@ describe("loadConfig", () => {
     expect(config.translation.glossary).toEqual({
       book: "record a transaction, never a publication",
     });
-    expect(config.translation.overrides).toEqual({ "es-ES": { thinking: true } });
+    expect(config.translation.overrides).toEqual({
+      "es-ES": { thinking: true },
+    });
   });
 
   it("says how to start when there is no config file", () => {
@@ -129,11 +156,14 @@ describe("loadConfig", () => {
 
   it("refuses a config that is not valid JSON", () => {
     const dir = makeProject({ "i18n.config.json": "{ locales: [" });
-    expect(() => loadConfig(dir)).toThrow(/i18n\.config\.json is not valid JSON/);
+    expect(() => loadConfig(dir)).toThrow(
+      /i18n\.config\.json is not valid JSON/,
+    );
   });
 
   it("refuses a config with no locales", () => {
-    const expected = 'i18n.config.json must declare a non-empty "locales" array.';
+    const expected =
+      'i18n.config.json must declare a non-empty "locales" array.';
     expect(() => load({})).toThrow(expected);
     expect(() => load({ locales: [] })).toThrow(expected);
     expect(() => load({ locales: "es-ES" })).toThrow(expected);
@@ -142,7 +172,9 @@ describe("loadConfig", () => {
 
 describe("voices", () => {
   it("makes a plain voice name the default variant", () => {
-    expect(voice({ voices: { "en-US": "en-US-Chirp3-HD-Aoede" } }).voices).toEqual({
+    expect(
+      voice({ voices: { "en-US": "en-US-Chirp3-HD-Aoede" } }).voices,
+    ).toEqual({
       "en-US": {
         default: {
           voice: "en-US-Chirp3-HD-Aoede",
@@ -156,20 +188,33 @@ describe("voices", () => {
 
   it("keeps named variants in the order they are written", () => {
     const resolved = voice({
-      voices: { "en-US": { narrator: "en-US-Neural2-F", child: "en-US-Neural2-A", alt: "x" } },
+      voices: {
+        "en-US": {
+          narrator: "en-US-Neural2-F",
+          child: "en-US-Neural2-A",
+          alt: "x",
+        },
+      },
     });
-    expect(Object.keys(resolved.voices["en-US"])).toEqual(["narrator", "child", "alt"]);
+    expect(Object.keys(resolved.voices["en-US"])).toEqual([
+      "narrator",
+      "child",
+      "alt",
+    ]);
   });
 
   it("gives a locale with an empty voice no audio", () => {
-    const resolved = voice({ voices: { "en-US": "  ", "es-ES": {}, "fr-FR": "fr-FR-Neural2-A" } });
+    const resolved = voice({
+      voices: { "en-US": "  ", "es-ES": {}, "fr-FR": "fr-FR-Neural2-A" },
+    });
     expect(Object.keys(resolved.voices)).toEqual(["fr-FR"]);
   });
 
   it("trims voice names", () => {
-    expect(voice({ voices: { "en-US": "  en-US-Neural2-F  " } }).voices["en-US"].default.voice).toBe(
-      "en-US-Neural2-F",
-    );
+    expect(
+      voice({ voices: { "en-US": "  en-US-Neural2-F  " } }).voices["en-US"]
+        .default.voice,
+    ).toBe("en-US-Neural2-F");
   });
 
   it("applies a speech model and its style to every voice", () => {
@@ -238,7 +283,10 @@ describe("voices", () => {
   });
 
   it("drops the style for voice families, which take none", () => {
-    const resolved = voice({ style: "Warm.", voices: { "en-US": "en-US-Neural2-F" } });
+    const resolved = voice({
+      style: "Warm.",
+      voices: { "en-US": "en-US-Neural2-F" },
+    });
     expect(resolved.voices["en-US"].default.style).toBe("");
   });
 
@@ -253,7 +301,9 @@ describe("voices", () => {
 
     const oneVariant = voice({
       model: "some-tts",
-      voices: { "en-US": { a: "Kore", b: { voice: "Puck", api: "text-to-speech" } } },
+      voices: {
+        "en-US": { a: "Kore", b: { voice: "Puck", api: "text-to-speech" } },
+      },
     });
     expect(oneVariant.voices["en-US"].a.api).toBe("generate-content");
     expect(oneVariant.voices["en-US"].b.api).toBe("text-to-speech");
@@ -262,7 +312,9 @@ describe("voices", () => {
   it("tidies the location and endpoint", () => {
     expect(voice({ location: "  " }).location).toBe("global");
     expect(voice({ location: " us-central1 " }).location).toBe("us-central1");
-    expect(voice({ endpoint: "https://speech.example.com/" }).endpoint).toBe("speech.example.com");
+    expect(voice({ endpoint: "https://speech.example.com/" }).endpoint).toBe(
+      "speech.example.com",
+    );
   });
 });
 
@@ -271,7 +323,9 @@ describe("voice storage", () => {
     const resolved = voice({});
     expect(resolved.storage).toEqual({ type: "local" });
     expect(resolved.fileNames).toBe("stable");
-    expect(voice({ storage: { type: "local" } }).storage).toEqual({ type: "local" });
+    expect(voice({ storage: { type: "local" } }).storage).toEqual({
+      type: "local",
+    });
   });
 
   it("normalizes a bucket and fingerprints its file names", () => {
@@ -289,7 +343,11 @@ describe("voice storage", () => {
 
   it("keeps a bucket's own settings", () => {
     const resolved = voice({
-      storage: { type: "gcs", bucket: "my-audio", cacheControl: "public, max-age=60" },
+      storage: {
+        type: "gcs",
+        bucket: "my-audio",
+        cacheControl: "public, max-age=60",
+      },
       fileNames: "stable",
     });
     expect(resolved.storage).toEqual({
@@ -309,23 +367,31 @@ describe("voice titles", () => {
   });
 
   it("adds a list to the built-in ones", () => {
-    expect(voice({ titles: ["Lic", "Mtro"] }).titles).toEqual([...SENTENCE_TITLES, "lic", "mtro"]);
-  });
-
-  it("tidies what it is given: full stops, capitals, spaces and repeats", () => {
-    expect(voice({ titles: ["Lic.", " MTRO ", "lic", "Dr", "DR."] }).titles).toEqual([
+    expect(voice({ titles: ["Lic", "Mtro"] }).titles).toEqual([
       ...SENTENCE_TITLES,
       "lic",
       "mtro",
     ]);
   });
 
+  it("tidies what it is given: full stops, capitals, spaces and repeats", () => {
+    expect(
+      voice({ titles: ["Lic.", " MTRO ", "lic", "Dr", "DR."] }).titles,
+    ).toEqual([...SENTENCE_TITLES, "lic", "mtro"]);
+  });
+
   it("uses only the given titles with the only form", () => {
-    expect(voice({ titles: { only: ["Dr.", "Lic", "lic"] } }).titles).toEqual(["dr", "lic"]);
+    expect(voice({ titles: { only: ["Dr.", "Lic", "lic"] } }).titles).toEqual([
+      "dr",
+      "lic",
+    ]);
   });
 
   it("accepts titles in other scripts", () => {
-    expect(voice({ titles: { only: ["Доц", "Δρ"] } }).titles).toEqual(["доц", "δρ"]);
+    expect(voice({ titles: { only: ["Доц", "Δρ"] } }).titles).toEqual([
+      "доц",
+      "δρ",
+    ]);
   });
 
   it("turns the joining off with false, or with an empty only list", () => {
@@ -340,37 +406,76 @@ describe("voice titles", () => {
 
 describe("voice settings that are refused", () => {
   it.each([
-    [{ titles: "Dr" }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
-    [{ titles: true }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
-    [{ titles: {} }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
-    [{ titles: null }, 'voice.titles must be a list of titles, { "only": [...] }, or false'],
+    [
+      { titles: "Dr" },
+      'voice.titles must be a list of titles, { "only": [...] }, or false',
+    ],
+    [
+      { titles: true },
+      'voice.titles must be a list of titles, { "only": [...] }, or false',
+    ],
+    [
+      { titles: {} },
+      'voice.titles must be a list of titles, { "only": [...] }, or false',
+    ],
+    [
+      { titles: null },
+      'voice.titles must be a list of titles, { "only": [...] }, or false',
+    ],
     [{ titles: [5] }, "voice.titles holds 5, which is not a title"],
     [{ titles: [""] }, 'voice.titles holds "", which is not a title'],
-    [{ titles: ["Sig.ra"] }, 'voice.titles holds "Sig.ra", which is not a title'],
+    [
+      { titles: ["Sig.ra"] },
+      'voice.titles holds "Sig.ra", which is not a title',
+    ],
     [{ titles: ["Dr Jr"] }, 'voice.titles holds "Dr Jr", which is not a title'],
     [{ titles: { only: "Dr" } }, "voice.titles.only must be a list of titles"],
-    [{ titles: { only: ["Dr", 7] } }, "voice.titles.only holds 7, which is not a title"],
+    [
+      { titles: { only: ["Dr", 7] } },
+      "voice.titles.only holds 7, which is not a title",
+    ],
     [{ format: "OGG" }, 'voice.format must be "MP3" or "LINEAR16"'],
-    [{ wordTiming: "exact" }, "voice.wordTiming must be auto, marks, align or none"],
+    [
+      { wordTiming: "exact" },
+      "voice.wordTiming must be auto, marks, align or none",
+    ],
     [{ clips: "word" }, 'voice.clips must be "sentence" or "message"'],
     [{ speakingRate: 3 }, "voice.speakingRate must be between 0.25 and 2"],
     [{ speakingRate: 0.1 }, "voice.speakingRate must be between 0.25 and 2"],
     [{ speakingRate: "fast" }, "voice.speakingRate must be between 0.25 and 2"],
-    [{ api: "rest" }, 'voice.api must be "text-to-speech" or "generate-content"'],
+    [
+      { api: "rest" },
+      'voice.api must be "text-to-speech" or "generate-content"',
+    ],
     [{ styles: { "pt-PT": 5 } }, "voice.styles.pt-PT must be a string"],
-    [{ mp3Bitrate: 100 }, "voice.mp3Bitrate must be one of 32, 48, 64, 80, 96, 112, 128, 160"],
-    [{ audioTokensPerSecond: 0 }, "voice.audioTokensPerSecond must be a positive number"],
+    [
+      { mp3Bitrate: 100 },
+      "voice.mp3Bitrate must be one of 32, 48, 64, 80, 96, 112, 128, 160",
+    ],
+    [
+      { audioTokensPerSecond: 0 },
+      "voice.audioTokensPerSecond must be a positive number",
+    ],
     [
       { tokenPricing: { "some-tts": { input: 1 } } },
       'voice.tokenPricing.some-tts needs numeric "input" and "output" prices',
     ],
-    [{ storage: { type: "s3" } }, 'voice.storage.type must be "local" or "gcs"'],
-    [{ storage: { type: "gcs" } }, "voice.storage.bucket must be a bucket name"],
+    [
+      { storage: { type: "s3" } },
+      'voice.storage.type must be "local" or "gcs"',
+    ],
+    [
+      { storage: { type: "gcs" } },
+      "voice.storage.bucket must be a bucket name",
+    ],
     [
       { storage: { type: "gcs", bucket: "my/bucket" } },
       "voice.storage.bucket must be a bucket name",
     ],
-    [{ fileNames: "random" }, 'voice.fileNames must be "stable" or "fingerprint"'],
+    [
+      { fileNames: "random" },
+      'voice.fileNames must be "stable" or "fingerprint"',
+    ],
     [
       { voices: { "en-US": { "my voice": "en-US-Neural2-F" } } },
       'voice variant "my voice" for en-US must be a simple name',
@@ -384,7 +489,10 @@ describe("voice settings that are refused", () => {
       'voice variant "female" for en-US needs a voice name',
     ],
     [
-      { model: "some-tts", voices: { "en-US": { female: { voice: "Kore", api: "rest" } } } },
+      {
+        model: "some-tts",
+        voices: { "en-US": { female: { voice: "Kore", api: "rest" } } },
+      },
       'voice variant "female" for en-US: api must be "text-to-speech" or "generate-content"',
     ],
     [

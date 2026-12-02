@@ -10,7 +10,11 @@ import { splitWords } from "../../src/shared/speech";
  */
 
 const words = (text: string) => splitWords(text, "en-US");
-const heard = (text: string, startMs: number, endMs: number): RecognizedWord => ({
+const heard = (
+  text: string,
+  startMs: number,
+  endMs: number,
+): RecognizedWord => ({
   text,
   startMs,
   endMs,
@@ -38,7 +42,11 @@ describe("alignWords", () => {
   });
 
   it("keeps the written word, punctuation and capitals included", () => {
-    const aligned = alignWords(words("Hello, World!"), [heard("hello", 0, 300), heard("world", 300, 700)], 800);
+    const aligned = alignWords(
+      words("Hello, World!"),
+      [heard("hello", 0, 300), heard("world", 300, 700)],
+      800,
+    );
     expect(aligned?.map((word) => word.text)).toEqual(["Hello,", "World!"]);
   });
 
@@ -81,7 +89,11 @@ describe("alignWords", () => {
     expect(
       alignWords(
         words("Welcome to the training."),
-        [heard("welcome", 0, 400), heard("the", 520, 640), heard("training", 640, 1200)],
+        [
+          heard("welcome", 0, 400),
+          heard("the", 520, 640),
+          heard("training", 640, 1200),
+        ],
         1300,
       ),
     ).toEqual([
@@ -93,7 +105,9 @@ describe("alignWords", () => {
   });
 
   it("shares the opening of a clip between words dropped at the start", () => {
-    expect(alignWords(words("Please click next"), [heard("next", 600, 900)], 1000)).toEqual([
+    expect(
+      alignWords(words("Please click next"), [heard("next", 600, 900)], 1000),
+    ).toEqual([
       { text: "Please", startMs: 0, endMs: 300, estimated: true },
       { text: "click", startMs: 300, endMs: 600, estimated: true },
       { text: "next", startMs: 600, endMs: 900 },
@@ -102,7 +116,11 @@ describe("alignWords", () => {
 
   it("runs a word dropped at the end up to the end of the clip", () => {
     expect(
-      alignWords(words("Click next now"), [heard("click", 0, 300), heard("next", 300, 700)], 1000),
+      alignWords(
+        words("Click next now"),
+        [heard("click", 0, 300), heard("next", 300, 700)],
+        1000,
+      ),
     ).toEqual([
       { text: "Click", startMs: 0, endMs: 300 },
       { text: "next", startMs: 300, endMs: 700 },
@@ -114,7 +132,11 @@ describe("alignWords", () => {
     expect(
       alignWords(
         words("Click next"),
-        [heard("click", 0, 300), heard("um", 300, 400), heard("next", 400, 800)],
+        [
+          heard("click", 0, 300),
+          heard("um", 300, 400),
+          heard("next", 400, 800),
+        ],
         900,
       ),
     ).toEqual([
@@ -136,7 +158,11 @@ describe("alignWords", () => {
       expect(
         alignWords(
           words("Click next now"),
-          [heard("click", 0, 300), heard("next", 300, 700), heard("now", 700, 90000)],
+          [
+            heard("click", 0, 300),
+            heard("next", 300, 700),
+            heard("now", 700, 90000),
+          ],
           1000,
         ),
       ).toEqual([
@@ -150,7 +176,11 @@ describe("alignWords", () => {
       expect(
         alignWords(
           words("Click next now"),
-          [heard("click", 0, 300), heard("next", 300, 99999), heard("now", 700, 950)],
+          [
+            heard("click", 0, 300),
+            heard("next", 300, 99999),
+            heard("now", 700, 950),
+          ],
           1000,
         ),
       ).toEqual([
@@ -164,7 +194,11 @@ describe("alignWords", () => {
       expect(
         alignWords(
           words("Click next right now"),
-          [heard("click", 0, 300), heard("next", 300, 99999), heard("now", 900, 1000)],
+          [
+            heard("click", 0, 300),
+            heard("next", 300, 99999),
+            heard("now", 900, 1000),
+          ],
           1000,
         ),
       ).toEqual([
@@ -179,7 +213,11 @@ describe("alignWords", () => {
       expect(
         alignWords(
           words("Click next now"),
-          [heard("click", 0, 300), heard("next", 300, 700), heard("now", 700, 1200)],
+          [
+            heard("click", 0, 300),
+            heard("next", 300, 700),
+            heard("now", 700, 1200),
+          ],
           1000,
         ),
       ).toEqual([
@@ -190,13 +228,19 @@ describe("alignWords", () => {
     });
 
     it("gives no timing when every word starts beyond the clip", () => {
-      expect(alignWords(words("Hello"), [heard("hello", 5000, 5400)], 1000)).toBeNull();
+      expect(
+        alignWords(words("Hello"), [heard("hello", 5000, 5400)], 1000),
+      ).toBeNull();
     });
   });
 
   it("never lets a word start before the one before it ends", () => {
     expect(
-      alignWords(words("Click next"), [heard("click", 0, 400), heard("next", 350, 800)], 900),
+      alignWords(
+        words("Click next"),
+        [heard("click", 0, 400), heard("next", 350, 800)],
+        900,
+      ),
     ).toEqual([
       { text: "Click", startMs: 0, endMs: 400 },
       { text: "next", startMs: 400, endMs: 800 },
@@ -206,8 +250,16 @@ describe("alignWords", () => {
   it("keeps every result in order", () => {
     const samples: [string, RecognizedWord[], number][] = [
       ["Welcome to the training.", [heard("the", 500, 600)], 1300],
-      ["Click next right now", [heard("now", 100, 200), heard("click", 300, 400)], 1000],
-      ["One two three four", [heard("one", 0, 99999), heard("four", 800, 900)], 1000],
+      [
+        "Click next right now",
+        [heard("now", 100, 200), heard("click", 300, 400)],
+        1000,
+      ],
+      [
+        "One two three four",
+        [heard("one", 0, 99999), heard("four", 800, 900)],
+        1000,
+      ],
     ];
     for (const [text, recognised, durationMs] of samples) {
       const aligned = alignWords(words(text), recognised, durationMs);
@@ -218,13 +270,16 @@ describe("alignWords", () => {
         expect(word.endMs).toBeGreaterThanOrEqual(word.startMs);
         previousEnd = word.endMs;
       }
-      expect(aligned?.map((word) => word.text)).toEqual(words(text).map((word) => word.text));
+      expect(aligned?.map((word) => word.text)).toEqual(
+        words(text).map((word) => word.text),
+      );
     }
   });
 });
 
 describe("wordsFromMarks", () => {
-  const marks = (entries: [number, number][]) => new Map<number, number>(entries);
+  const marks = (entries: [number, number][]) =>
+    new Map<number, number>(entries);
 
   it("starts each word at its mark and ends it at the next", () => {
     expect(
@@ -317,7 +372,9 @@ describe("wordsFromMarks", () => {
   it("returns nothing when the voice sent no word marks", () => {
     expect(wordsFromMarks(words("Click next now"), marks([]), 1100)).toBeNull();
     // A closing mark alone times no word.
-    expect(wordsFromMarks(words("Click next now"), marks([[3, 1.0]]), 1100)).toBeNull();
+    expect(
+      wordsFromMarks(words("Click next now"), marks([[3, 1.0]]), 1100),
+    ).toBeNull();
   });
 
   it("returns an empty list for an empty sentence", () => {

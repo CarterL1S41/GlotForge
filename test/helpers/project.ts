@@ -14,7 +14,8 @@ const created: string[] = [];
 export function makeProject(files: Record<string, string> = {}): string {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "glotforge-test-"));
   created.push(dir);
-  for (const [file, content] of Object.entries(files)) writeFile(dir, file, content);
+  for (const [file, content] of Object.entries(files))
+    writeFile(dir, file, content);
   return dir;
 }
 

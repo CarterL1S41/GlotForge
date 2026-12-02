@@ -33,7 +33,11 @@ export interface RenderOptions {
 }
 
 /** One text node of the message: wrap the part of each word that lies in it. */
-function renderWords(text: string, words: WordHighlight, keyBase: number): ReactNode[] {
+function renderWords(
+  text: string,
+  words: WordHighlight,
+  keyBase: number,
+): ReactNode[] {
   const out: ReactNode[] = [];
   const start = words.offset;
   const end = start + text.length;
@@ -88,7 +92,12 @@ export function renderedText(
       case "plural":
       case "select":
         out += renderedText(
-          selectBranch(node.options, node.type, opts.values?.[node.name], opts.locale),
+          selectBranch(
+            node.options,
+            node.type,
+            opts.values?.[node.name],
+            opts.locale,
+          ),
           opts,
         );
         break;
@@ -165,9 +174,7 @@ export function renderToReact(
         } else {
           // Tag has no matching element (translation drifted) — render the
           // content unstyled rather than dropping words.
-          out.push(
-            <React.Fragment key={index}>{children}</React.Fragment>,
-          );
+          out.push(<React.Fragment key={index}>{children}</React.Fragment>);
         }
         break;
       }

@@ -72,7 +72,10 @@ async function dispatch(input: unknown, init?: RequestInit): Promise<Response> {
   }
   requests.push(recorded);
   for (const route of routes) {
-    const hit = typeof route.match === "string" ? url.includes(route.match) : route.match.test(url);
+    const hit =
+      typeof route.match === "string"
+        ? url.includes(route.match)
+        : route.match.test(url);
     if (hit) return route.answer(recorded);
   }
   throw new Error(`unexpected request in a test: ${recorded.method} ${url}`);
@@ -127,7 +130,11 @@ export function json(body: unknown, status = 200, statusText = ""): Response {
 
 /** A plain-text response, for errors that are not JSON. */
 export function text(body: string, status = 200, statusText = ""): Response {
-  return new Response(body, { status, statusText, headers: { "content-type": "text/plain" } });
+  return new Response(body, {
+    status,
+    statusText,
+    headers: { "content-type": "text/plain" },
+  });
 }
 
 /** The requests sent to addresses containing `match`. */

@@ -33,27 +33,39 @@ describe("formatDate", () => {
   });
 
   it("accepts a timestamp or an ISO string", () => {
-    expect(formatDate(DATE.getTime(), "en-US", "long")).toBe("September 5, 2026");
-    expect(formatDate("2026-09-05T12:00:00Z", "en-US", "long")).toBe("September 5, 2026");
+    expect(formatDate(DATE.getTime(), "en-US", "long")).toBe(
+      "September 5, 2026",
+    );
+    expect(formatDate("2026-09-05T12:00:00Z", "en-US", "long")).toBe(
+      "September 5, 2026",
+    );
   });
 
   it("accepts full Intl options", () => {
-    expect(formatDate(DATE, "en-US", { year: "numeric", month: "2-digit", timeZone: "UTC" })).toBe(
-      "09/2026",
-    );
+    expect(
+      formatDate(DATE, "en-US", {
+        year: "numeric",
+        month: "2-digit",
+        timeZone: "UTC",
+      }),
+    ).toBe("09/2026");
   });
 });
 
 describe("formatTime", () => {
   it("accepts full Intl options", () => {
-    expect(plain(formatTime(DATE, "en-US", { timeStyle: "short", timeZone: "UTC" }))).toBe(
-      "12:00 PM",
-    );
-    expect(plain(formatTime(DATE, "de-DE", { timeStyle: "short", timeZone: "UTC" }))).toBe("12:00");
+    expect(
+      plain(formatTime(DATE, "en-US", { timeStyle: "short", timeZone: "UTC" })),
+    ).toBe("12:00 PM");
+    expect(
+      plain(formatTime(DATE, "de-DE", { timeStyle: "short", timeZone: "UTC" })),
+    ).toBe("12:00");
   });
 
   it("uses the short style when none is given", () => {
-    const expected = new Intl.DateTimeFormat("en-US", { timeStyle: "short" }).format(DATE);
+    const expected = new Intl.DateTimeFormat("en-US", {
+      timeStyle: "short",
+    }).format(DATE);
     expect(formatTime(DATE, "en-US")).toBe(expected);
     expect(formatTime(DATE, "en-US", "short")).toBe(expected);
   });
@@ -66,7 +78,9 @@ describe("formatNumber", () => {
   });
 
   it("passes options through", () => {
-    expect(formatNumber(1234.5, "en-US", { maximumFractionDigits: 0 })).toBe("1,235");
+    expect(formatNumber(1234.5, "en-US", { maximumFractionDigits: 0 })).toBe(
+      "1,235",
+    );
   });
 });
 
@@ -82,7 +96,9 @@ describe("formatCurrency", () => {
   });
 
   it("passes options through", () => {
-    expect(formatCurrency(1234.56, "USD", "en-US", { maximumFractionDigits: 0 })).toBe("$1,235");
+    expect(
+      formatCurrency(1234.56, "USD", "en-US", { maximumFractionDigits: 0 }),
+    ).toBe("$1,235");
   });
 });
 
@@ -90,7 +106,9 @@ describe("formatPercent", () => {
   it("reads the value as a fraction", () => {
     expect(formatPercent(0.256, "en-US")).toBe("26%");
     expect(formatPercent(1, "en-US")).toBe("100%");
-    expect(formatPercent(0.256, "en-US", { maximumFractionDigits: 1 })).toBe("25.6%");
+    expect(formatPercent(0.256, "en-US", { maximumFractionDigits: 1 })).toBe(
+      "25.6%",
+    );
   });
 });
 
@@ -99,7 +117,9 @@ describe("formatList", () => {
     expect(formatList(["a", "b", "c"], "en-US")).toBe("a, b, and c");
     expect(formatList(["a", "b"], "en-US")).toBe("a and b");
     expect(formatList(["a", "b", "c"], "es-ES")).toBe("a, b y c");
-    expect(formatList(["a", "b", "c"], "en-US", { type: "disjunction" })).toBe("a, b, or c");
+    expect(formatList(["a", "b", "c"], "en-US", { type: "disjunction" })).toBe(
+      "a, b, or c",
+    );
   });
 });
 
@@ -112,6 +132,8 @@ describe("formatRelativeTime", () => {
   });
 
   it("can be told to always use numbers", () => {
-    expect(formatRelativeTime(-1, "day", "en-US", { numeric: "always" })).toBe("1 day ago");
+    expect(formatRelativeTime(-1, "day", "en-US", { numeric: "always" })).toBe(
+      "1 day ago",
+    );
   });
 });

@@ -30,7 +30,8 @@ export interface Credentials {
 }
 
 const SCOPE = "https://www.googleapis.com/auth/cloud-platform";
-const TTS_ENDPOINT = "https://texttospeech.googleapis.com/v1beta1/text:synthesize";
+const TTS_ENDPOINT =
+  "https://texttospeech.googleapis.com/v1beta1/text:synthesize";
 
 function base64url(input: Buffer | string): string {
   return Buffer.from(input)
@@ -53,10 +54,14 @@ function loadServiceAccount(raw: string): ServiceAccount {
   try {
     parsed = JSON.parse(text) as ServiceAccount;
   } catch (err) {
-    throw new Error(`service-account key is not valid JSON: ${(err as Error).message}`);
+    throw new Error(
+      `service-account key is not valid JSON: ${(err as Error).message}`,
+    );
   }
   if (!parsed.client_email || !parsed.private_key) {
-    throw new Error("service-account key is missing client_email or private_key");
+    throw new Error(
+      "service-account key is missing client_email or private_key",
+    );
   }
   return parsed;
 }
@@ -68,7 +73,10 @@ export function resolveCredentials(config: ResolvedConfig): Credentials {
   if (saRaw) {
     const sa = loadServiceAccount(saRaw);
     const project =
-      config.voice.project || process.env.GOOGLE_CLOUD_PROJECT || sa.project_id || "";
+      config.voice.project ||
+      process.env.GOOGLE_CLOUD_PROJECT ||
+      sa.project_id ||
+      "";
     if (!project) {
       throw new Error(
         "voice.project is required — the service-account key has no project_id",
@@ -79,7 +87,8 @@ export function resolveCredentials(config: ResolvedConfig): Credentials {
       kind: "service-account",
       project,
       async bearer() {
-        if (cached && Date.now() < cached.expiresAt - 60_000) return cached.token;
+        if (cached && Date.now() < cached.expiresAt - 60_000)
+          return cached.token;
         const now = Math.floor(Date.now() / 1000);
         const tokenUri = sa.token_uri ?? "https://oauth2.googleapis.com/token";
         const header = base64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
@@ -108,9 +117,14 @@ export function resolveCredentials(config: ResolvedConfig): Credentials {
         });
         if (!res.ok) {
           const text = await res.text().catch(() => "");
-          throw new Error(`service-account token exchange failed: ${res.status} ${text.slice(0, 300)}`);
+          throw new Error(
+            `service-account token exchange failed: ${res.status} ${text.slice(0, 300)}`,
+          );
         }
-        const data = (await res.json()) as { access_token: string; expires_in: number };
+        const data = (await res.json()) as {
+          access_token: string;
+          expires_in: number;
+        };
         cached = {
           token: data.access_token,
           expiresAt: Date.now() + data.expires_in * 1000,
@@ -120,9 +134,12 @@ export function resolveCredentials(config: ResolvedConfig): Credentials {
     };
   }
 
-  const apiKey = config.voice.apiKeyEnv ? process.env[config.voice.apiKeyEnv] : undefined;
+  const apiKey = config.voice.apiKeyEnv
+    ? process.env[config.voice.apiKeyEnv]
+    : undefined;
   if (apiKey) {
-    const project = config.voice.project || process.env.GOOGLE_CLOUD_PROJECT || "";
+    const project =
+      config.voice.project || process.env.GOOGLE_CLOUD_PROJECT || "";
     if (!project) {
       throw new Error(
         "voice.project (or GOOGLE_CLOUD_PROJECT) is required when authenticating with an API key",
@@ -156,11 +173,18 @@ async function postJson<T>(
   let target = url;
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   else if (creds.apiKey) {
-    target += (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(creds.apiKey);
+    target +=
+      (url.includes("?") ? "&" : "?") +
+      "key=" +
+      encodeURIComponent(creds.apiKey);
   }
   let res: Response;
   for (let attempt = 0; ; attempt++) {
-    res = await fetch(target, { method: "POST", headers, body: JSON.stringify(body) });
+    res = await fetch(target, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
     // Transient quota/availability errors: back off and retry a few times.
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
       await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
@@ -200,19 +224,36 @@ export class GoogleApiError extends Error {
 export async function authorizedFetch(
   creds: Credentials,
   url: string,
-  init: { method?: string; headers?: Record<string, string>; body?: Buffer | string } = {},
+  init: {
+    method?: string;
+    headers?: Record<string, string>;
+    body?: Buffer | string;
+  } = {},
 ): Promise<Response> {
-  const headers: Record<string, string> = { ...(init.headers ?? {}), "x-goog-user-project": creds.project };
+  const headers: Record<string, string> = {
+    ...(init.headers ?? {}),
+    "x-goog-user-project": creds.project,
+  };
   const bearer = await creds.bearer();
   let target = url;
   if (bearer) headers.Authorization = `Bearer ${bearer}`;
   else if (creds.apiKey) {
-    target += (url.includes("?") ? "&" : "?") + "key=" + encodeURIComponent(creds.apiKey);
+    target +=
+      (url.includes("?") ? "&" : "?") +
+      "key=" +
+      encodeURIComponent(creds.apiKey);
   }
   // Bytes go out as a plain typed array, which is what fetch accepts.
-  const body = typeof init.body === "string" || init.body === undefined ? init.body : new Uint8Array(init.body);
+  const body =
+    typeof init.body === "string" || init.body === undefined
+      ? init.body
+      : new Uint8Array(init.body);
   for (let attempt = 0; ; attempt++) {
-    const res = await fetch(target, { method: init.method ?? "GET", headers, body });
+    const res = await fetch(target, {
+      method: init.method ?? "GET",
+      headers,
+      body,
+    });
     if ((res.status === 429 || res.status >= 500) && attempt < 3) {
       await new Promise((resolve) => setTimeout(resolve, 1000 * 2 ** attempt));
       continue;
@@ -294,7 +335,10 @@ export async function synthesize(
   const body: Record<string, unknown> = {
     input: useMarks
       ? { ssml: markedSsml(req.text, req.markWords!) }
-      : { text: req.text, ...(req.model && req.style ? { prompt: req.style } : {}) },
+      : {
+          text: req.text,
+          ...(req.model && req.style ? { prompt: req.style } : {}),
+        },
     voice: {
       languageCode: req.locale,
       name: req.voice,
@@ -329,13 +373,17 @@ export async function synthesize(
 export function generateContentHost(config: ResolvedConfig): string {
   if (config.voice.endpoint) return config.voice.endpoint;
   const location = config.voice.location;
-  return location === "global" ? "aiplatform.googleapis.com" : `${location}-aiplatform.googleapis.com`;
+  return location === "global"
+    ? "aiplatform.googleapis.com"
+    : `${location}-aiplatform.googleapis.com`;
 }
 
 interface GenerateContentResponse {
   candidates?: {
     finishReason?: string;
-    content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] };
+    content?: {
+      parts?: { inlineData?: { mimeType?: string; data?: string } }[];
+    };
   }[];
   promptFeedback?: { blockReason?: string };
   usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
@@ -351,7 +399,11 @@ export async function generateSpeech(
   creds: Credentials,
   config: ResolvedConfig,
   req: { text: string; voice: string; model: string; style: string },
-): Promise<{ audio: Buffer; mimeType: string; tokens?: { input: number; output: number } }> {
+): Promise<{
+  audio: Buffer;
+  mimeType: string;
+  tokens?: { input: number; output: number };
+}> {
   const url =
     `https://${generateContentHost(config)}/v1/projects/${encodeURIComponent(creds.project)}` +
     `/locations/${encodeURIComponent(config.voice.location)}/publishers/google/models/${encodeURIComponent(req.model)}:generateContent`;
@@ -359,7 +411,12 @@ export async function generateSpeech(
     contents: [
       {
         role: "user",
-        parts: [{ text: req.text, ...(req.style ? { speechMetadata: { style: req.style } } : {}) }],
+        parts: [
+          {
+            text: req.text,
+            ...(req.style ? { speechMetadata: { style: req.style } } : {}),
+          },
+        ],
       },
     ],
     generationConfig: {
@@ -373,7 +430,9 @@ export async function generateSpeech(
   for (let attempt = 0; attempt < 3; attempt++) {
     const data = await postJson<GenerateContentResponse>(creds, url, body);
     if (data.promptFeedback?.blockReason) {
-      throw new Error(`the speech model refused the text (${data.promptFeedback.blockReason})`);
+      throw new Error(
+        `the speech model refused the text (${data.promptFeedback.blockReason})`,
+      );
     }
     const candidate = data.candidates?.[0];
     const part = candidate?.content?.parts?.find((p) => p.inlineData?.data);
@@ -383,12 +442,18 @@ export async function generateSpeech(
         audio: Buffer.from(part.inlineData.data, "base64"),
         mimeType: part.inlineData.mimeType ?? "",
         tokens:
-          usage && (usage.promptTokenCount !== undefined || usage.candidatesTokenCount !== undefined)
-            ? { input: usage.promptTokenCount ?? 0, output: usage.candidatesTokenCount ?? 0 }
+          usage &&
+          (usage.promptTokenCount !== undefined ||
+            usage.candidatesTokenCount !== undefined)
+            ? {
+                input: usage.promptTokenCount ?? 0,
+                output: usage.candidatesTokenCount ?? 0,
+              }
             : undefined,
       };
     }
-    if (candidate?.finishReason) lastReason = `no audio in the response (${candidate.finishReason})`;
+    if (candidate?.finishReason)
+      lastReason = `no audio in the response (${candidate.finishReason})`;
   }
   throw new Error(`${req.model}: ${lastReason}`);
 }
@@ -482,7 +547,11 @@ export function pricePerMillionChars(
  * fragment; the more specific name comes first. Some carry an
  * introductory price with the date it ends.
  */
-const MODEL_PRICING: [string, VoiceTokenPrice, { until: string; price: VoiceTokenPrice }?][] = [
+const MODEL_PRICING: [
+  string,
+  VoiceTokenPrice,
+  { until: string; price: VoiceTokenPrice }?,
+][] = [
   [
     "gemini-3.8-flash-lite-tts",
     { input: 1, output: 12 },
@@ -507,7 +576,9 @@ export function pricePerMillionTokens(
   }
   for (const [fragment, price, intro] of MODEL_PRICING) {
     if (!lower.includes(fragment)) continue;
-    return intro && now < new Date(`${intro.until}T00:00:00Z`) ? intro.price : price;
+    return intro && now < new Date(`${intro.until}T00:00:00Z`)
+      ? intro.price
+      : price;
   }
   return null;
 }

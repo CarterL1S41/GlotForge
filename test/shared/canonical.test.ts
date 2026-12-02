@@ -121,21 +121,29 @@ describe("basePlaceholderName", () => {
     expect(basePlaceholderName(expression)).toBe(expected);
   });
 
-  it.each([["a + b"], ["items[0]"], ["count * 2"], ["user.getName()"], ["42"], [""]])(
-    "falls back to value for %s",
-    (expression) => {
-      expect(basePlaceholderName(expression)).toBe("value");
-    },
-  );
+  it.each([
+    ["a + b"],
+    ["items[0]"],
+    ["count * 2"],
+    ["user.getName()"],
+    ["42"],
+    [""],
+  ])("falls back to value for %s", (expression) => {
+    expect(basePlaceholderName(expression)).toBe("value");
+  });
 });
 
 describe("decodeJsxEntities", () => {
   it("decodes the named entities it knows", () => {
     expect(decodeJsxEntities("Tom &amp; Jerry")).toBe("Tom & Jerry");
     expect(decodeJsxEntities("&lt;b&gt;")).toBe("<b>");
-    expect(decodeJsxEntities("&quot;hi&quot; &apos;there&apos;")).toBe("\"hi\" 'there'");
+    expect(decodeJsxEntities("&quot;hi&quot; &apos;there&apos;")).toBe(
+      "\"hi\" 'there'",
+    );
     expect(decodeJsxEntities("don&rsquo;t")).toBe(`don${RSQUO}t`);
-    expect(decodeJsxEntities("&ldquo;quoted&rdquo;")).toBe(`${LDQUO}quoted${RDQUO}`);
+    expect(decodeJsxEntities("&ldquo;quoted&rdquo;")).toBe(
+      `${LDQUO}quoted${RDQUO}`,
+    );
     expect(decodeJsxEntities("wait&hellip;")).toBe(`wait${HELLIP}`);
     expect(decodeJsxEntities("a&mdash;b")).toBe(`a${MDASH}b`);
     expect(decodeJsxEntities("&copy; 2026")).toBe(`${COPY} 2026`);
@@ -174,9 +182,11 @@ describe("normalizeJsxText", () => {
 
   it("joins indented lines with one space", () => {
     expect(normalizeJsxText("\n  Hello\n  world\n")).toBe("Hello world");
-    expect(normalizeJsxText("\n      Save your changes\n      before leaving.\n    ")).toBe(
-      "Save your changes before leaving.",
-    );
+    expect(
+      normalizeJsxText(
+        "\n      Save your changes\n      before leaving.\n    ",
+      ),
+    ).toBe("Save your changes before leaving.");
   });
 
   it("handles Windows line endings the same way", () => {
@@ -208,7 +218,9 @@ describe("normalizeJsxText", () => {
   });
 
   it("decodes entities after cleaning whitespace", () => {
-    expect(normalizeJsxText("\n  don&rsquo;t\n  stop\n")).toBe(`don${RSQUO}t stop`);
+    expect(normalizeJsxText("\n  don&rsquo;t\n  stop\n")).toBe(
+      `don${RSQUO}t stop`,
+    );
     // A non-breaking space written as an entity survives at a line end.
     expect(normalizeJsxText("Hello&nbsp;\n  world")).toBe(`Hello${NBSP} world`);
   });
@@ -216,7 +228,11 @@ describe("normalizeJsxText", () => {
 
 describe("orderPluralSelectors", () => {
   it("puts exact matches first, then the categories", () => {
-    expect(orderPluralSelectors(["other", "one", "=0"])).toEqual(["=0", "one", "other"]);
+    expect(orderPluralSelectors(["other", "one", "=0"])).toEqual([
+      "=0",
+      "one",
+      "other",
+    ]);
     expect(orderPluralSelectors(["many", "=1", "one", "other", "=0"])).toEqual([
       "=0",
       "=1",
@@ -227,18 +243,17 @@ describe("orderPluralSelectors", () => {
   });
 
   it("sorts exact matches by number, not as text", () => {
-    expect(orderPluralSelectors(["=10", "=2", "=0"])).toEqual(["=0", "=2", "=10"]);
+    expect(orderPluralSelectors(["=10", "=2", "=0"])).toEqual([
+      "=0",
+      "=2",
+      "=10",
+    ]);
   });
 
   it("keeps the categories in their fixed order", () => {
-    expect(orderPluralSelectors(["other", "many", "few", "two", "one", "zero"])).toEqual([
-      "zero",
-      "one",
-      "two",
-      "few",
-      "many",
-      "other",
-    ]);
+    expect(
+      orderPluralSelectors(["other", "many", "few", "two", "one", "zero"]),
+    ).toEqual(["zero", "one", "two", "few", "many", "other"]);
   });
 
   it("does not change the list it was given", () => {
@@ -262,7 +277,17 @@ describe("pluralPropToSelector", () => {
   });
 
   it("ignores every other prop", () => {
-    for (const prop of ["value", "values", "context", "id", "message", "_", "_x", "_1a", "0"]) {
+    for (const prop of [
+      "value",
+      "values",
+      "context",
+      "id",
+      "message",
+      "_",
+      "_x",
+      "_1a",
+      "0",
+    ]) {
       expect(pluralPropToSelector(prop)).toBeNull();
     }
   });
@@ -270,7 +295,14 @@ describe("pluralPropToSelector", () => {
 
 describe("plural constants", () => {
   it("names the branch props and the count argument", () => {
-    expect(PLURAL_BRANCH_PROPS).toEqual(["zero", "one", "two", "few", "many", "other"]);
+    expect(PLURAL_BRANCH_PROPS).toEqual([
+      "zero",
+      "one",
+      "two",
+      "few",
+      "many",
+      "other",
+    ]);
     expect(PLURAL_ARG_NAME).toBe("value");
   });
 });

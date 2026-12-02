@@ -27,40 +27,56 @@ const texts = (text: string, locale: string): string[] =>
 
 describe("unspeakableReason", () => {
   it("allows fixed text, with or without tags", () => {
-    expect(unspeakableReason(parseMessage("Welcome to the training."))).toBeNull();
-    expect(unspeakableReason(parseMessage("Click <bold>next</bold> to begin."))).toBeNull();
+    expect(
+      unspeakableReason(parseMessage("Welcome to the training.")),
+    ).toBeNull();
+    expect(
+      unspeakableReason(parseMessage("Click <bold>next</bold> to begin.")),
+    ).toBeNull();
     expect(unspeakableReason(parseMessage("line<br/>break"))).toBeNull();
     expect(unspeakableReason(parseMessage(""))).toBeNull();
   });
 
   it("names the placeholder that makes a message unspeakable", () => {
-    expect(unspeakableReason(parseMessage("Hello {name}"))).toBe("placeholder {name}");
+    expect(unspeakableReason(parseMessage("Hello {name}"))).toBe(
+      "placeholder {name}",
+    );
   });
 
   it("names a plural or select", () => {
-    expect(unspeakableReason(parseMessage("{n, plural, one {# item} other {# items}}"))).toBe(
-      "plural argument {n}",
+    expect(
+      unspeakableReason(
+        parseMessage("{n, plural, one {# item} other {# items}}"),
+      ),
+    ).toBe("plural argument {n}");
+    expect(unspeakableReason(parseMessage("{g, select, other {x}}"))).toBe(
+      "select argument {g}",
     );
-    expect(unspeakableReason(parseMessage("{g, select, other {x}}"))).toBe("select argument {g}");
   });
 
   it("looks inside tags", () => {
-    expect(unspeakableReason(parseMessage("<bold>Hi {name}</bold>"))).toBe("placeholder {name}");
+    expect(unspeakableReason(parseMessage("<bold>Hi {name}</bold>"))).toBe(
+      "placeholder {name}",
+    );
     expect(
-      unspeakableReason(parseMessage("<link><bold>{n, plural, other {#}}</bold></link>")),
+      unspeakableReason(
+        parseMessage("<link><bold>{n, plural, other {#}}</bold></link>"),
+      ),
     ).toBe("plural argument {n}");
   });
 
   it("reports the first problem it meets", () => {
-    expect(unspeakableReason(parseMessage("{a} and {n, plural, other {x}}"))).toBe(
-      "placeholder {a}",
-    );
+    expect(
+      unspeakableReason(parseMessage("{a} and {n, plural, other {x}}")),
+    ).toBe("placeholder {a}");
   });
 });
 
 describe("plainTextOf", () => {
   it("returns plain text unchanged", () => {
-    expect(plainTextOf(parseMessage("Welcome to the training."))).toBe("Welcome to the training.");
+    expect(plainTextOf(parseMessage("Welcome to the training."))).toBe(
+      "Welcome to the training.",
+    );
     expect(plainTextOf(parseMessage(""))).toBe("");
   });
 
@@ -68,9 +84,11 @@ describe("plainTextOf", () => {
     expect(plainTextOf(parseMessage("Click <bold>next</bold> to begin."))).toBe(
       "Click next to begin.",
     );
-    expect(plainTextOf(parseMessage("<link>very <bold>important</bold></link> news"))).toBe(
-      "very important news",
-    );
+    expect(
+      plainTextOf(
+        parseMessage("<link>very <bold>important</bold></link> news"),
+      ),
+    ).toBe("very important news");
   });
 
   it("adds nothing for an empty tag", () => {
@@ -78,18 +96,23 @@ describe("plainTextOf", () => {
   });
 
   it("resolves escapes to the characters they stand for", () => {
-    expect(plainTextOf(parseMessage("Price: \\{amount\\}"))).toBe("Price: {amount}");
+    expect(plainTextOf(parseMessage("Price: \\{amount\\}"))).toBe(
+      "Price: {amount}",
+    );
     expect(plainTextOf(parseMessage("a \\< b"))).toBe("a < b");
   });
 });
 
 describe("splitSentences", () => {
   it("splits simple sentences", () => {
-    expect(splitSentences("Welcome to the training. Click next to begin.", "en-US")).toEqual([
-      "Welcome to the training.",
-      "Click next to begin.",
+    expect(
+      splitSentences("Welcome to the training. Click next to begin.", "en-US"),
+    ).toEqual(["Welcome to the training.", "Click next to begin."]);
+    expect(splitSentences("Really? Yes! Done.", "en-US")).toEqual([
+      "Really?",
+      "Yes!",
+      "Done.",
     ]);
-    expect(splitSentences("Really? Yes! Done.", "en-US")).toEqual(["Really?", "Yes!", "Done."]);
   });
 
   it("keeps a single sentence whole, with or without a final period", () => {
@@ -98,10 +121,9 @@ describe("splitSentences", () => {
   });
 
   it("collapses whitespace and line breaks first", () => {
-    expect(splitSentences("  Hello   world.  \n Next   one.  ", "en-US")).toEqual([
-      "Hello world.",
-      "Next one.",
-    ]);
+    expect(
+      splitSentences("  Hello   world.  \n Next   one.  ", "en-US"),
+    ).toEqual(["Hello world.", "Next one."]);
   });
 
   it("returns nothing for empty text", () => {
@@ -110,7 +132,10 @@ describe("splitSentences", () => {
   });
 
   it("still splits when the locale tag is not a valid one", () => {
-    expect(splitSentences("One. Two.", "not a locale!")).toEqual(["One.", "Two."]);
+    expect(splitSentences("One. Two.", "not a locale!")).toEqual([
+      "One.",
+      "Two.",
+    ]);
   });
 
   it("loses no text", () => {
@@ -120,7 +145,9 @@ describe("splitSentences", () => {
       [JAPANESE, "ja-JP"],
       [THAI, "th-TH"],
     ]) {
-      const joined = splitSentences(sample, locale).join("").replace(/\s+/g, "");
+      const joined = splitSentences(sample, locale)
+        .join("")
+        .replace(/\s+/g, "");
       expect(joined).toBe(sample.replace(/\s+/g, ""));
     }
   });
@@ -128,32 +155,45 @@ describe("splitSentences", () => {
 
 describe("splitSentences around titles", () => {
   it("keeps a title with the name that follows it", () => {
-    expect(splitSentences("Contact Dr. Smith today. Then call back.", "en-US")).toEqual([
-      "Contact Dr. Smith today.",
-      "Then call back.",
-    ]);
+    expect(
+      splitSentences("Contact Dr. Smith today. Then call back.", "en-US"),
+    ).toEqual(["Contact Dr. Smith today.", "Then call back."]);
     expect(splitSentences("Dr. Smith is in. Please wait.", "en-US")).toEqual([
       "Dr. Smith is in.",
       "Please wait.",
     ]);
   });
 
-  it.each([["Dr."], ["Mr."], ["Mrs."], ["Ms."], ["Mx."], ["Prof."], ["St."], ["Mt."], ["Rev."]])(
-    "keeps %s with what follows",
-    (title) => {
-      expect(splitSentences(`Ask ${title} Lee now. Then wait.`, "en-US")).toEqual([
-        `Ask ${title} Lee now.`,
-        "Then wait.",
-      ]);
-    },
-  );
+  it.each([
+    ["Dr."],
+    ["Mr."],
+    ["Mrs."],
+    ["Ms."],
+    ["Mx."],
+    ["Prof."],
+    ["St."],
+    ["Mt."],
+    ["Rev."],
+  ])("keeps %s with what follows", (title) => {
+    expect(splitSentences(`Ask ${title} Lee now. Then wait.`, "en-US")).toEqual(
+      [`Ask ${title} Lee now.`, "Then wait."],
+    );
+  });
 
   it.each([
-    ["es-ES", "Hable con la Sra. García hoy. Luego llame.", "Hable con la Sra. García hoy."],
+    [
+      "es-ES",
+      "Hable con la Sra. García hoy. Luego llame.",
+      "Hable con la Sra. García hoy.",
+    ],
     ["es-ES", "Pregunte al Sr. Ruiz. Gracias.", "Pregunte al Sr. Ruiz."],
     ["pt-PT", "Fale com a Dra. Silva. Obrigado.", "Fale com a Dra. Silva."],
     ["fr-FR", "Demandez au Prof. Martin. Merci.", "Demandez au Prof. Martin."],
-    ["de-DE", "Bitte fragen Sie Hr. Meier. Danke.", "Bitte fragen Sie Hr. Meier."],
+    [
+      "de-DE",
+      "Bitte fragen Sie Hr. Meier. Danke.",
+      "Bitte fragen Sie Hr. Meier.",
+    ],
     ["it-IT", "Chieda al Dott. Rossi. Grazie.", "Chieda al Dott. Rossi."],
   ])("keeps a title with its name in %s", (locale, text, first) => {
     const sentences = splitSentences(text, locale);
@@ -162,10 +202,9 @@ describe("splitSentences around titles", () => {
   });
 
   it("keeps two titles in a row with the name", () => {
-    expect(splitSentences("Prof. Dr. Schmidt kommt gleich. Bitte warten.", "de-DE")).toEqual([
-      "Prof. Dr. Schmidt kommt gleich.",
-      "Bitte warten.",
-    ]);
+    expect(
+      splitSentences("Prof. Dr. Schmidt kommt gleich. Bitte warten.", "de-DE"),
+    ).toEqual(["Prof. Dr. Schmidt kommt gleich.", "Bitte warten."]);
   });
 
   it("matches a title whatever its letter case", () => {
@@ -176,11 +215,16 @@ describe("splitSentences around titles", () => {
   });
 
   it("leaves a title that ends the text alone", () => {
-    expect(splitSentences("Please ask for the Dr.", "en-US")).toEqual(["Please ask for the Dr."]);
+    expect(splitSentences("Please ask for the Dr.", "en-US")).toEqual([
+      "Please ask for the Dr.",
+    ]);
   });
 
   it("still splits after an ordinary short word", () => {
-    expect(splitSentences("Click OK. Then wait.", "en-US")).toEqual(["Click OK.", "Then wait."]);
+    expect(splitSentences("Click OK. Then wait.", "en-US")).toEqual([
+      "Click OK.",
+      "Then wait.",
+    ]);
     expect(splitSentences("Go to step B. Then stop.", "en-US")).toEqual([
       "Go to step B.",
       "Then stop.",
@@ -192,10 +236,9 @@ describe("splitSentences around titles", () => {
     const original = intl.Segmenter;
     intl.Segmenter = undefined;
     try {
-      expect(splitSentences("Contact Dr. Smith today. Then call back.", "en-US")).toEqual([
-        "Contact Dr. Smith today.",
-        "Then call back.",
-      ]);
+      expect(
+        splitSentences("Contact Dr. Smith today. Then call back.", "en-US"),
+      ).toEqual(["Contact Dr. Smith today.", "Then call back."]);
     } finally {
       intl.Segmenter = original;
     }
@@ -257,11 +300,9 @@ describe("splitSentences with titles of your own", () => {
   });
 
   it("uses only the titles it is given", () => {
-    expect(onPlainRule(() => splitSentences(DOCTOR, "en-US", ["lic"]))).toEqual([
-      "Contact Dr.",
-      "Smith today.",
-      "Then call back.",
-    ]);
+    expect(onPlainRule(() => splitSentences(DOCTOR, "en-US", ["lic"]))).toEqual(
+      ["Contact Dr.", "Smith today.", "Then call back."],
+    );
   });
 
   it("joins nothing when given no titles", () => {
@@ -314,8 +355,14 @@ describe("splitWords in languages that separate words with spaces", () => {
   });
 
   it("splits other scripts that use spaces the same way", () => {
-    expect(texts("Сохранить изменения.", "ru-RU")).toEqual(["Сохранить", "изменения."]);
-    expect(texts("점심시간대는 붐빕니다.", "ko-KR")).toEqual(["점심시간대는", "붐빕니다."]);
+    expect(texts("Сохранить изменения.", "ru-RU")).toEqual([
+      "Сохранить",
+      "изменения.",
+    ]);
+    expect(texts("점심시간대는 붐빕니다.", "ko-KR")).toEqual([
+      "점심시간대는",
+      "붐빕니다.",
+    ]);
   });
 
   it("returns nothing for empty text", () => {
@@ -330,27 +377,32 @@ describe("splitWords in scripts written without spaces", () => {
     ["Japanese", JAPANESE, "ja-JP"],
     ["Thai", THAI, "th-TH"],
     ["Latin mixed with Japanese", MIXED, "ja-JP"],
-  ])("splits %s into ordered words that lose nothing", (_name, sample, locale) => {
-    const words = splitWords(sample, locale);
+  ])(
+    "splits %s into ordered words that lose nothing",
+    (_name, sample, locale) => {
+      const words = splitWords(sample, locale);
 
-    // More words than a split on spaces alone would give.
-    expect(words.length).toBeGreaterThan(sample.split(/\s+/).length);
+      // More words than a split on spaces alone would give.
+      expect(words.length).toBeGreaterThan(sample.split(/\s+/).length);
 
-    let previousEnd = 0;
-    for (const word of words) {
-      // Each word's position points at its own text.
-      expect(sample.slice(word.start, word.end)).toBe(word.text);
-      // In order, never overlapping, never empty.
-      expect(word.start).toBeGreaterThanOrEqual(previousEnd);
-      expect(word.end).toBeGreaterThan(word.start);
-      // Punctuation never stands as a word by itself.
-      expect(word.text).toMatch(/[\p{L}\p{N}]/u);
-      previousEnd = word.end;
-    }
+      let previousEnd = 0;
+      for (const word of words) {
+        // Each word's position points at its own text.
+        expect(sample.slice(word.start, word.end)).toBe(word.text);
+        // In order, never overlapping, never empty.
+        expect(word.start).toBeGreaterThanOrEqual(previousEnd);
+        expect(word.end).toBeGreaterThan(word.start);
+        // Punctuation never stands as a word by itself.
+        expect(word.text).toMatch(/[\p{L}\p{N}]/u);
+        previousEnd = word.end;
+      }
 
-    // Everything but the spaces is in some word.
-    expect(words.map((word) => word.text).join("")).toBe(sample.replace(/\s+/g, ""));
-  });
+      // Everything but the spaces is in some word.
+      expect(words.map((word) => word.text).join("")).toBe(
+        sample.replace(/\s+/g, ""),
+      );
+    },
+  );
 
   it("attaches closing punctuation to the word before it", () => {
     for (const [sample, locale] of [
@@ -378,17 +430,16 @@ describe("splitting without the engine's segmenter", () => {
 
   it("splits sentences on end punctuation", () => {
     expect(
-      withoutSegmenter(() => splitSentences("Hello world. Next one! Last?", "en-US")),
+      withoutSegmenter(() =>
+        splitSentences("Hello world. Next one! Last?", "en-US"),
+      ),
     ).toEqual(["Hello world.", "Next one!", "Last?"]);
   });
 
   it("still splits spaced languages into words", () => {
-    expect(withoutSegmenter(() => texts("Welcome to the training.", "en-US"))).toEqual([
-      "Welcome",
-      "to",
-      "the",
-      "training.",
-    ]);
+    expect(
+      withoutSegmenter(() => texts("Welcome to the training.", "en-US")),
+    ).toEqual(["Welcome", "to", "the", "training."]);
   });
 
   it("treats unspaced text as one word", () => {
@@ -492,7 +543,11 @@ describe("engine boundaries (a failure means the engine's language data changed)
   it("sentence boundaries around an abbreviation are what they were", () => {
     // With no titles to join on, this is the engine's own cutting.
     expect(
-      splitSentences("Dr. Smith arrived at 3 p.m. He sat down. See p. 4 for more.", "en-US", []),
+      splitSentences(
+        "Dr. Smith arrived at 3 p.m. He sat down. See p. 4 for more.",
+        "en-US",
+        [],
+      ),
     ).toMatchInlineSnapshot(`
       [
         "Dr.",

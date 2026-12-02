@@ -49,7 +49,9 @@ export function readVoiceManifest(
   if (!fs.existsSync(file)) return { variants, keys: {}, entries: {} };
   let parsed: Partial<VoiceManifest>;
   try {
-    parsed = JSON.parse(fs.readFileSync(file, "utf8")) as Partial<VoiceManifest>;
+    parsed = JSON.parse(
+      fs.readFileSync(file, "utf8"),
+    ) as Partial<VoiceManifest>;
   } catch (err) {
     throw new Error(`${file} is not valid JSON: ${(err as Error).message}`);
   }
@@ -69,7 +71,8 @@ export function writeVoiceManifest(
   const file = voiceManifestPath(config, cwd, locale);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const sortedKeys: Record<string, string> = {};
-  for (const key of Object.keys(manifest.keys).sort()) sortedKeys[key] = manifest.keys[key];
+  for (const key of Object.keys(manifest.keys).sort())
+    sortedKeys[key] = manifest.keys[key];
   const sortedEntries: VoiceManifest["entries"] = {};
   for (const hash of Object.keys(manifest.entries).sort()) {
     const variants = manifest.entries[hash];
@@ -88,7 +91,10 @@ export function writeVoiceManifest(
 }
 
 /** Every clip file referenced by a manifest's entries (optionally one hash). */
-export function manifestClipFiles(manifest: VoiceManifest, hash?: string): string[] {
+export function manifestClipFiles(
+  manifest: VoiceManifest,
+  hash?: string,
+): string[] {
   const files: string[] = [];
   for (const [h, variants] of Object.entries(manifest.entries)) {
     if (hash !== undefined && h !== hash) continue;
@@ -134,7 +140,10 @@ export function voicedLocales(config: ResolvedConfig): string[] {
 }
 
 /** Every locale that has (or may have) a voice manifest on disk. */
-export function voiceManifestLocales(config: ResolvedConfig, cwd: string): string[] {
+export function voiceManifestLocales(
+  config: ResolvedConfig,
+  cwd: string,
+): string[] {
   const dir = path.join(cwd, config.catalogDir, "voice");
   if (!fs.existsSync(dir)) return [];
   return fs

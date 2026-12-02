@@ -25,7 +25,9 @@ describe("readLocaleCookie", () => {
 
   it("uses the default cookie name unless given another", () => {
     expect(DEFAULT_COOKIE_NAME).toBe("glotforge_locale");
-    expect(readLocaleCookie("lang=ja-JP; glotforge_locale=es-ES", "lang")).toBe("ja-JP");
+    expect(readLocaleCookie("lang=ja-JP; glotforge_locale=es-ES", "lang")).toBe(
+      "ja-JP",
+    );
   });
 
   it("returns nothing when the cookie is absent", () => {
@@ -37,7 +39,9 @@ describe("readLocaleCookie", () => {
 
   it("matches the whole cookie name, not the end of a longer one", () => {
     expect(readLocaleCookie("my_glotforge_locale=fr-FR")).toBeUndefined();
-    expect(readLocaleCookie("my_glotforge_locale=fr-FR; glotforge_locale=es-ES")).toBe("es-ES");
+    expect(
+      readLocaleCookie("my_glotforge_locale=fr-FR; glotforge_locale=es-ES"),
+    ).toBe("es-ES");
   });
 
   it("decodes the value", () => {
@@ -62,7 +66,9 @@ describe("writeLocaleCookie", () => {
       "glotforge_locale=es-ES; path=/; max-age=31536000; samesite=lax",
     );
     writeLocaleCookie("fr-FR", "lang");
-    expect(document.cookie).toBe("lang=fr-FR; path=/; max-age=31536000; samesite=lax");
+    expect(document.cookie).toBe(
+      "lang=fr-FR; path=/; max-age=31536000; samesite=lax",
+    );
   });
 
   it("writes what readLocaleCookie reads back", () => {

@@ -161,7 +161,10 @@ export function Trans(props: TransProps): ReactNode {
   const renderLocale = pseudo ? sourceLocale : locale;
   let words: WordHighlight | undefined;
   if (props.highlight !== undefined && !pseudo) {
-    const text = renderedText(nodes, { locale: renderLocale, values: props.values });
+    const text = renderedText(nodes, {
+      locale: renderLocale,
+      values: props.values,
+    });
     // With audio loaded, the words are the ones the voice command timed,
     // read from the audio catalog, so the visitor's engine has no say in
     // where a word begins. Without it, or when the catalog does not fit

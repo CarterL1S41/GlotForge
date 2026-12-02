@@ -4,6 +4,129 @@ All notable changes to GlotForge. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — 2026-12-02
+
+A major release: several changes below can affect an app that upgrades, so
+read "Upgrading from 1.x" first.
+
+### Upgrading from 1.x
+
+- **Node 22 or later.** `engines` was `>=18.17`, which nothing tested. CI
+  runs on Node 22 and 24.
+- **`no-bare-text` catches more.** It now flags strings written in braces
+  (`<p>{"Hello"}</p>`), including behind `? :`, `||`, `??` and `&&`, in
+  text and in watched attributes. An app that passed lint on 1.x can fail
+  on upgrade. Wrap those strings in `<Trans>` or `t`, or list a brand name
+  under `allowedStrings`.
+- **The default model is `claude-opus-5-5`.** A config with no
+  `translation.model` used `claude-opus-5`. Set `"model": "claude-opus-5"`
+  to stay where you were. `claude-opus-5-5` cannot turn thinking off:
+  `--no-thinking` and `"thinking": false` keep it on at effort `medium`
+  unless you set an effort.
+- **The Anthropic SDK is 1.x.** Requests use API version `2026-10-21`, and
+  the key is sent as `Authorization: Bearer` in place of `X-Api-Key`.
+  Nothing changes against Anthropic directly. A proxy or gateway that reads
+  `X-Api-Key` needs to read `Authorization`.
+- **Some audio is regenerated.** With `clips: "sentence"`, a title such as
+  "Dr." no longer ends a sentence, so messages containing one are cut
+  differently and the next `voice` run regenerates them. `voice.titles`
+  adds to, replaces or turns off the list.
+- **Word numbers in `<Trans highlight>`.** Words are numbered across the
+  whole message, and once a message's audio is loaded the word boundaries
+  come from the audio catalog. CSS or code that relied on the old numbers
+  around inline elements should be checked.
+- **`messages.json` is reordered once.** The origins of each message are
+  now sorted by file and line, so the first `extract` after upgrading
+  produces a diff with no change in meaning.
+- **The estimate's output changed.** Anything that reads the text
+  `translate` prints should be checked.
+
+### Added
+
+- **Language weights in the cost estimate.** The same text costs a
+  different number of tokens in every language: about 1.5 times English in
+  Spanish on Claude's tokenizer, about 2.7 times in Amharic. The output
+  estimate is now weighed for each target language, from measurements on
+  FLORES-200 for 204 languages and four tokenizers (two for Claude, one for
+  OpenAI, one for Gemini). A project's own catalogs correct the length half
+  of the weight: once it has translated 5,000 characters of source text for
+  a locale, its own ratio counts equally with the measured one, and more
+  after that. The plan prints the weight used for each locale. On two
+  samples from a production app the total estimate came within a few
+  percent of the actual cost, where 1.5.0 was 25% and 27% low.
+- **`tokenizer` on a `translation.models` entry** names the measured
+  tokenizer a model is weighed with. Claude models, models on OpenAI's own
+  service and `gemini-3.8-flash` are placed automatically; any other model
+  gets the average of the four.
+- **`benchmarks/`** holds the script that measures the weights and the
+  files it produced, so the numbers can be reproduced or extended to
+  another tokenizer.
+- **Five Claude models** in the built-in registry, with prices and the
+  thinking setting each one takes: `claude-opus-5-5`, `claude-sonnet-5-5`,
+  `claude-haiku-5-5`, `claude-fable-5-2` and `claude-fable-5-1`.
+- **`voice.titles`** controls which titles keep a sentence together: a list
+  adds to the built-in ones, `{ "only": [...] }` replaces them, and `false`
+  turns the joining off.
+- **`init` writes a sample glossary entry**, so a new config shows the
+  setting exists.
+- **A note when input tokens cannot be counted.** A missing or rejected key
+  used to produce a normal-looking estimate from a guess. The estimate now
+  says the count failed and why.
+- **Documentation.** A `docs/` folder with setup, reference, every config
+  option, spoken audio, and comparisons with Lingui and next-intl; a worked
+  example under `examples/basic` with real output; a contributing guide, a
+  code of conduct, and issue and pull request templates.
+- **A test suite.** 1,085 tests covering the shared contracts, the CLI with
+  the network stood in for, and the React runtime. CI runs them on Node 22
+  and 24 with a formatting check, and the release workflow runs them before
+  publishing.
+
+### Changed
+
+- **The output estimate is built differently.** The flat 25% margin is
+  gone, replaced by the language weights. The allowance for the JSON around
+  each answer is 15.5 tokens a message, from measurement. With thinking on,
+  the allowance for thinking is per message and per model: 10 tokens for
+  `claude-opus-5-5`, 100 for `claude-opus-5`, 115 for `claude-sonnet-5`,
+  and 120 for a model that has not been measured.
+- **TypeScript is a dependency of GlotForge**, no longer a peer dependency.
+  The extractor and loader use TypeScript's JavaScript API, which the
+  `typescript` package no longer ships from 7.0. GlotForge brings its own
+  5.x copy, so it works whatever version the app uses.
+- **The loader setup in the docs registers both bundlers.** Turbopack is
+  the default from Next.js 16, and the setup step showed only the webpack
+  hook.
+
+### Fixed
+
+- **Read-along drifted by a word** after punctuation that directly follows
+  an inline element (`<a>the guide</a>.`). The page and the audio now agree
+  on where each word is.
+- **Word boundaries in scripts written without spaces** (Chinese, Japanese,
+  Thai) could differ between the CLI and a browser. The page takes them
+  from the audio catalog when the audio is loaded.
+- **A removed voice variant** left the audio catalog stale when nothing
+  else needed generating, and its clip files were deleted even on
+  `--dry-run` or a declined prompt. Variants are now dropped only when a
+  run proceeds, and the catalog is rewritten with them.
+- **The translation prompt always said the source was English**, whatever
+  `sourceLocale` was. It names the real source language. The prompt for an
+  English source is unchanged.
+- **A title split a sentence in two**, so "Dr." became a clip of its own.
+- **Origins in `messages.json` came out in a different order** between
+  runs and operating systems.
+- **The retry for OpenAI-compatible servers could drop the token limit**
+  when the error text named both parameter spellings.
+- **`claude-haiku-5-5` failed on every batch**, because it rejects the
+  server-side fallback setting. The setting is left off for that model.
+- **`--no-thinking` on `claude-sonnet-5-5`** sent a setting the model
+  rejects. It sends the one that model takes.
+- **The check for OpenAI's own host** parses the address instead of looking
+  for the name inside it, one of two findings from code scanning fixed in
+  this release.
+- **The ESLint plugin reported version 1.1.0.** It reads the version from
+  the package.
+
 ## [1.5.0] — 2026-11-13
 
 ### Added
@@ -198,7 +321,7 @@ All notable changes to GlotForge. The format follows
   static.
 - Package description and keywords mention text-to-speech.
 
-## [0.1.0] — 2026-09-03
+## 0.1.0 — 2026-09-03
 
 Initial release.
 
@@ -232,7 +355,11 @@ Initial release.
 - CI on `develop` and `main`; release workflow on `v*` tags publishing to
   npm.
 
+[2.0.0]: https://github.com/CarterL1S41/GlotForge/compare/v1.5.0...v2.0.0
+[1.5.0]: https://github.com/CarterL1S41/GlotForge/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/CarterL1S41/GlotForge/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/CarterL1S41/GlotForge/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/CarterL1S41/GlotForge/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/CarterL1S41/GlotForge/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/CarterL1S41/GlotForge/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/CarterL1S41/GlotForge/compare/v0.1.0...v1.0.0
-[0.1.0]: https://github.com/CarterL1S41/GlotForge/releases/tag/v0.1.0
+[1.0.0]: https://github.com/CarterL1S41/GlotForge/releases/tag/v1.0.0

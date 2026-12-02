@@ -1,7 +1,7 @@
 {
   "name": "glotforge",
-  "version": "1.5.0",
-  "description": "Keyless i18n for TypeScript & React — write copy in your own language, ship every language. Content-hash catalogs, a build-time loader, AI translation with glossary and context steering, and spoken audio with word timing.",
+  "version": "2.0.0",
+  "description": "Write your app in one language. Ship it in every language. Translation and spoken audio for React and Next.js, generated from the text in your code.",
   "license": "MIT",
   "author": "Carter Long",
   "repository": {
@@ -16,18 +16,24 @@
     "i18n",
     "internationalization",
     "localization",
+    "l10n",
     "translation",
     "react",
     "typescript",
     "nextjs",
     "ai",
-    "icu",
+    "llm",
     "keyless",
     "text-to-speech",
-    "tts"
+    "tts",
+    "read-along",
+    "word-timing",
+    "accessibility",
+    "cli",
+    "eslint-plugin"
   ],
   "engines": {
-    "node": ">=18.17"
+    "node": ">=22"
   },
   "type": "commonjs",
   "main": "./dist/index.js",
@@ -64,6 +70,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "format": "prettier --write \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"benchmarks/**/*.{mjs,md}\" \"examples/**/*.{json,md}\" \"docs/**/*.md\" \".github/**/*.{yml,md}\" \"*.{md,json,mts}\"",
+    "format:check": "prettier --check \"src/**/*.{ts,tsx}\" \"test/**/*.{ts,tsx}\" \"benchmarks/**/*.{mjs,md}\" \"examples/**/*.{json,md}\" \"docs/**/*.md\" \".github/**/*.{yml,md}\" \"*.{md,json,mts}\"",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {
@@ -92,6 +100,7 @@
     "eslint": "^10.16.0",
     "js-tiktoken": "^1.0.21",
     "jsdom": "^29.1.1",
+    "prettier": "~3.6.2",
     "react": "^19.0.0",
     "react-dom": "^19.3.1",
     "vitest": "^5.1.2"

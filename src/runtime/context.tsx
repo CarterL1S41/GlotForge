@@ -166,7 +166,10 @@ export function I18nProvider(props: I18nProviderProps) {
     if (initialLocale) return initialLocale;
     if (typeof window !== "undefined") {
       const fromCookie = readLocaleCookie(document.cookie, cookieName);
-      if (fromCookie && (locales.includes(fromCookie) || fromCookie === PSEUDO_LOCALE)) {
+      if (
+        fromCookie &&
+        (locales.includes(fromCookie) || fromCookie === PSEUDO_LOCALE)
+      ) {
         return fromCookie;
       }
       const stored = safeStorageGet(`${storagePrefix}:locale`);
@@ -186,7 +189,9 @@ export function I18nProvider(props: I18nProviderProps) {
   // Locales whose catalog has been fetched fresh this session (the
   // localStorage copy may be stale after a deploy — we serve it instantly,
   // then refresh in the background exactly once).
-  const freshLocales = useRef(new Set<string>(initialCatalog && initialLocale ? [initialLocale] : []));
+  const freshLocales = useRef(
+    new Set<string>(initialCatalog && initialLocale ? [initialLocale] : []),
+  );
 
   const pseudo = locale === PSEUDO_LOCALE;
   const needsCatalog = !pseudo && locale !== sourceLocale;
@@ -233,7 +238,9 @@ export function I18nProvider(props: I18nProviderProps) {
   // Audio catalogs load the same way, for the effective locale — the source
   // locale has audio too, so there is no "needs" guard here.
   const effectiveLocale = pseudo ? sourceLocale : locale;
-  const [voiceManifests, setVoiceManifests] = useState<Record<string, VoiceManifest>>({});
+  const [voiceManifests, setVoiceManifests] = useState<
+    Record<string, VoiceManifest>
+  >({});
   const freshVoiceLocales = useRef(new Set<string>());
   const voiceCacheKey = useCallback(
     (l: string) => `${storagePrefix}:voice:${l}`,
@@ -249,7 +256,9 @@ export function I18nProvider(props: I18nProviderProps) {
         try {
           const parsed = JSON.parse(cached) as VoiceManifest;
           setVoiceManifests((prev) =>
-            prev[effectiveLocale] ? prev : { ...prev, [effectiveLocale]: parsed },
+            prev[effectiveLocale]
+              ? prev
+              : { ...prev, [effectiveLocale]: parsed },
           );
         } catch {
           // Corrupt cache entry — the fresh load below replaces it.
@@ -265,7 +274,10 @@ export function I18nProvider(props: I18nProviderProps) {
       })
       .catch((err) => {
         if (process.env.NODE_ENV !== "production") {
-          console.warn(`[glotforge] failed to load voice manifest for ${effectiveLocale}`, err);
+          console.warn(
+            `[glotforge] failed to load voice manifest for ${effectiveLocale}`,
+            err,
+          );
         }
       });
     return () => {

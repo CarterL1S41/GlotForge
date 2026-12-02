@@ -1,0 +1,41 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "sentence",
+        "clips": [
+          {
+            "file": "ar-SA/dar1fx19k3-male-0.mp3",
+            "text": "مرحبًا، أنا GlotForge.",
+            "durationMs": 2808
+          }
+        ]
+      },
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "sentence",
+        "clips": [
+          {
+            "file": "ar-SA/dar1fx19k3-female-0.mp3",
+            "text": "مرحبًا، أنا GlotForge.",
+            "durationMs": 2688
+          }
+        ]
+      }
+    }
+  }
+}

@@ -49,7 +49,11 @@ function sampleProject() {
     m3: { message: "Save", origins: ["src/a.tsx:4"] },
     m4: { message: "Cancel", origins: ["src/a.tsx:5"] },
   });
-  writeCatalog(config, dir, "es-ES", { m1: "Bienvenido.", m2: "Gracias.", m3: "Guardar" });
+  writeCatalog(config, dir, "es-ES", {
+    m1: "Bienvenido.",
+    m2: "Gracias.",
+    m3: "Guardar",
+  });
   writeVoiceManifest(config, dir, "en-US", {
     variants: ["female", "male"],
     keys: { intro: "m1" },
@@ -126,7 +130,13 @@ describe("computeStatus", () => {
     const status = computeStatus(loadConfig(dir), dir);
     expect(status.totalMessages).toBe(0);
     expect(status.locales).toEqual([
-      { locale: "es-ES", language: languageLabel("es-ES"), translated: 0, missing: 0, percent: 100 },
+      {
+        locale: "es-ES",
+        language: languageLabel("es-ES"),
+        translated: 0,
+        missing: 0,
+        percent: 100,
+      },
     ]);
     expect(status.voicedMessages).toBe(0);
     expect(status.voice).toEqual([]);
@@ -140,7 +150,9 @@ describe("computeStatus", () => {
       }),
     );
     const status = computeStatus(loadConfig(dir), dir);
-    expect(status.voice.map((row) => row.voice)).toEqual(["Kore (gemini-3.8-flash-tts)"]);
+    expect(status.voice.map((row) => row.voice)).toEqual([
+      "Kore (gemini-3.8-flash-tts)",
+    ]);
   });
 });
 
@@ -178,7 +190,8 @@ describe("printStatus", () => {
     const { dir, config } = sampleProject();
     const status = computeStatus(config, dir);
     const lines = printed(() => printStatus(status));
-    const line = (text: string) => lines.find((candidate) => candidate.includes(text)) ?? "";
+    const line = (text: string) =>
+      lines.find((candidate) => candidate.includes(text)) ?? "";
 
     expect(lines[0]).toContain("4 messages in the manifest");
     expect(line("es-ES  ")).toContain(" 75%  3/4 translated, 1 missing");
@@ -186,7 +199,9 @@ describe("printStatus", () => {
     expect(line("fr-FR")).toContain("  0%  0/4 translated, 4 missing");
     expect(line("2 voiced messages")).not.toBe("");
     expect(line("en-US / female")).toContain("100%  2/2 voiced, word-timed");
-    expect(line("en-US / male")).toContain(" 50%  1/2 voiced, 1 sentence-timed only, 1 missing");
+    expect(line("en-US / male")).toContain(
+      " 50%  1/2 voiced, 1 sentence-timed only, 1 missing",
+    );
     expect(line("0/2 voiced")).toContain("  0%  0/2 voiced, 2 missing");
   });
 
@@ -198,6 +213,8 @@ describe("printStatus", () => {
     });
     const status = computeStatus(config, dir);
     const lines = printed(() => printStatus(status));
-    expect(lines.some((line) => line.includes("no voices configured"))).toBe(true);
+    expect(lines.some((line) => line.includes("no voices configured"))).toBe(
+      true,
+    );
   });
 });

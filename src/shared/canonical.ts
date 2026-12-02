@@ -173,7 +173,14 @@ export function orderPluralSelectors(selectors: string[]): string[] {
 }
 
 /** Prop names on <Plural> that are plural branches. */
-export const PLURAL_BRANCH_PROPS = ["zero", "one", "two", "few", "many", "other"];
+export const PLURAL_BRANCH_PROPS = [
+  "zero",
+  "one",
+  "two",
+  "few",
+  "many",
+  "other",
+];
 
 /** Convert a <Plural> prop name to a message selector: _0 -> =0, one -> one. */
 export function pluralPropToSelector(prop: string): string | null {

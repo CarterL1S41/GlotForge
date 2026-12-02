@@ -1,0 +1,95 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "pt-BR/dar1fx19k3-male-0.mp3",
+            "text": "Olá, eu sou o GlotForge.",
+            "durationMs": 2448,
+            "words": [
+              {
+                "text": "Olá,",
+                "startMs": 400,
+                "endMs": 880
+              },
+              {
+                "text": "eu",
+                "startMs": 1000,
+                "endMs": 1200
+              },
+              {
+                "text": "sou",
+                "startMs": 1200,
+                "endMs": 1400
+              },
+              {
+                "text": "o",
+                "startMs": 1400,
+                "endMs": 1440
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1440,
+                "endMs": 2200
+              }
+            ]
+          }
+        ]
+      },
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "pt-BR/dar1fx19k3-female-0.mp3",
+            "text": "Olá, eu sou o GlotForge.",
+            "durationMs": 2304,
+            "words": [
+              {
+                "text": "Olá,",
+                "startMs": 320,
+                "endMs": 800
+              },
+              {
+                "text": "eu",
+                "startMs": 880,
+                "endMs": 1040
+              },
+              {
+                "text": "sou",
+                "startMs": 1040,
+                "endMs": 1280
+              },
+              {
+                "text": "o",
+                "startMs": 1280,
+                "endMs": 1320
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1320,
+                "endMs": 2120
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

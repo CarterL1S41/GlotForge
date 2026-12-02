@@ -10,7 +10,13 @@ import {
 } from "../../src/cli/catalog";
 import { loadEnvFiles } from "../../src/cli/env";
 import type { ResolvedConfig } from "../../src/shared/types";
-import { fileExists, makeProject, readFile, removeProjects, writeFile } from "../helpers/project";
+import {
+  fileExists,
+  makeProject,
+  readFile,
+  removeProjects,
+  writeFile,
+} from "../helpers/project";
 
 /**
  * Catalog files are committed, so how they are written matters: sorted
@@ -24,8 +30,12 @@ afterEach(removeProjects);
 describe("catalog files", () => {
   it("live under the catalog directory", () => {
     const dir = makeProject();
-    expect(manifestPath(config, dir)).toBe(path.join(dir, "i18n", "messages.json"));
-    expect(catalogPath(config, dir, "es-ES")).toBe(path.join(dir, "i18n", "catalog", "es-ES.json"));
+    expect(manifestPath(config, dir)).toBe(
+      path.join(dir, "i18n", "messages.json"),
+    );
+    expect(catalogPath(config, dir, "es-ES")).toBe(
+      path.join(dir, "i18n", "catalog", "es-ES.json"),
+    );
   });
 
   it("read as empty when they do not exist yet", () => {
@@ -60,7 +70,9 @@ describe("catalog files", () => {
   it("create the directories they need", () => {
     const dir = makeProject();
     expect(fileExists(dir, "i18n")).toBe(false);
-    writeManifest(config, dir, { a1: { message: "Save", origins: ["src/a.tsx:2"] } });
+    writeManifest(config, dir, {
+      a1: { message: "Save", origins: ["src/a.tsx:2"] },
+    });
     expect(fileExists(dir, "i18n/messages.json")).toBe(true);
     expect(readManifest(config, dir)).toEqual({
       a1: { message: "Save", origins: ["src/a.tsx:2"] },
@@ -69,7 +81,9 @@ describe("catalog files", () => {
 
   it("name the file when its JSON is broken", () => {
     const dir = makeProject({ "i18n/catalog/es-ES.json": '{ "a1": ' });
-    expect(() => readCatalog(config, dir, "es-ES")).toThrow(/es-ES\.json is not valid JSON/);
+    expect(() => readCatalog(config, dir, "es-ES")).toThrow(
+      /es-ES\.json is not valid JSON/,
+    );
   });
 });
 
@@ -125,7 +139,12 @@ describe("loadEnvFiles", () => {
 
   it("ignores lines that are not KEY=VALUE", () => {
     const dir = makeProject({
-      ".env": ["no equals sign", "=no-name", "1BAD=starts-with-digit", "bad-name=dash"].join("\n"),
+      ".env": [
+        "no equals sign",
+        "=no-name",
+        "1BAD=starts-with-digit",
+        "bad-name=dash",
+      ].join("\n"),
     });
     const before = Object.keys(process.env).length;
     loadEnvFiles(dir);

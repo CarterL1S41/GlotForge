@@ -2,7 +2,12 @@ import fs from "fs";
 import path from "path";
 import readline from "readline";
 import { parseMessage } from "../shared/message";
-import { plainTextOf, splitSentences, splitWords, unspeakableReason } from "../shared/speech";
+import {
+  plainTextOf,
+  splitSentences,
+  splitWords,
+  unspeakableReason,
+} from "../shared/speech";
 import {
   DEFAULT_VOICE_VARIANT,
   type ResolvedConfig,
@@ -88,7 +93,10 @@ interface Totals {
 }
 
 function confirm(question: string): Promise<boolean> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
   return new Promise((resolve) => {
     rl.question(question, (answer) => {
       rl.close();
@@ -100,7 +108,10 @@ function confirm(question: string): Promise<boolean> {
 /** Speech runs about fifteen characters a second — good enough for an estimate. */
 const CHARS_PER_SECOND = 15;
 
-function timingModeFor(config: ResolvedConfig, spec: ResolvedVoice): TimingMode {
+function timingModeFor(
+  config: ResolvedConfig,
+  spec: ResolvedVoice,
+): TimingMode {
   if (config.voice.wordTiming === "none") return "none";
   // A speech model takes plain text and a style, never SSML, so marks are
   // not an option for it whatever the setting says.
@@ -134,7 +145,10 @@ function synthesisCost(
   tokens?: { input: number; output: number },
 ): number {
   if (!spec.model) {
-    return (chars * pricePerMillionChars(spec.voice, config.voice.pricing)) / 1_000_000;
+    return (
+      (chars * pricePerMillionChars(spec.voice, config.voice.pricing)) /
+      1_000_000
+    );
   }
   const price = pricePerMillionTokens(spec.model, config.voice.tokenPricing);
   if (!price) return 0;
@@ -167,11 +181,18 @@ function entryIsCurrent(
 }
 
 /** Run a job over a list a few at a time. */
-async function inParallel<T>(items: T[], limit: number, job: (item: T) => Promise<void>): Promise<void> {
+async function inParallel<T>(
+  items: T[],
+  limit: number,
+  job: (item: T) => Promise<void>,
+): Promise<void> {
   let next = 0;
-  const workers = Array.from({ length: Math.min(Math.max(1, limit), items.length) }, async () => {
-    while (next < items.length) await job(items[next++]);
-  });
+  const workers = Array.from(
+    { length: Math.min(Math.max(1, limit), items.length) },
+    async () => {
+      while (next < items.length) await job(items[next++]);
+    },
+  );
   await Promise.all(workers);
 }
 
@@ -209,7 +230,9 @@ async function syncClips(
   }
   console.log(
     `${store.label}: ${present} clip(s) already there, ${toUpload.length} to upload from ${config.voice.audioDir}` +
-      (nowhere.length ? `, ${nowhere.length} recorded but found in neither place` : ""),
+      (nowhere.length
+        ? `, ${nowhere.length} recorded but found in neither place`
+        : ""),
   );
   if (toUpload.length && !options.dryRun) {
     const bar = new ProgressBar(toUpload.length);
@@ -219,12 +242,17 @@ async function syncClips(
       bar.update(++done, file);
     });
     bar.finish();
-    console.log(`Uploaded ${done} clip(s). The copies in ${config.voice.audioDir} are no longer needed.`);
+    console.log(
+      `Uploaded ${done} clip(s). The copies in ${config.voice.audioDir} are no longer needed.`,
+    );
   }
   if (nowhere.length) {
     for (const file of nowhere.slice(0, 10)) console.log(`  missing: ${file}`);
-    if (nowhere.length > 10) console.log(`  ...and ${nowhere.length - 10} more`);
-    console.log('Run "glotforge voice --force" for those locales to generate the missing clips.');
+    if (nowhere.length > 10)
+      console.log(`  ...and ${nowhere.length - 10} more`);
+    console.log(
+      'Run "glotforge voice --force" for those locales to generate the missing clips.',
+    );
     process.exitCode = 1;
   }
 }
@@ -239,16 +267,22 @@ async function pruneClips(
 ): Promise<void> {
   const extra: string[] = [];
   for (const locale of locales) {
-    const recorded = new Set(manifestClipFiles(readVoiceManifest(config, cwd, locale)));
+    const recorded = new Set(
+      manifestClipFiles(readVoiceManifest(config, cwd, locale)),
+    );
     for (const file of await store.list(locale)) {
       if (/\.(mp3|wav)$/i.test(file) && !recorded.has(file)) extra.push(file);
     }
   }
   if (!extra.length) {
-    console.log(`${store.label}: every clip file is recorded in a catalog — nothing to prune.`);
+    console.log(
+      `${store.label}: every clip file is recorded in a catalog — nothing to prune.`,
+    );
     return;
   }
-  console.log(`${store.label}: ${extra.length} clip file(s) are not recorded in any catalog.`);
+  console.log(
+    `${store.label}: ${extra.length} clip file(s) are not recorded in any catalog.`,
+  );
   for (const file of extra.slice(0, 10)) console.log(`  ${file}`);
   if (extra.length > 10) console.log(`  ...and ${extra.length - 10} more`);
   if (options.dryRun) return;
@@ -278,10 +312,14 @@ export async function runVoice(
       'no voices configured — add "voice": { "voices": { "en-US": "en-US-Chirp3-HD-Aoede", ... } } to i18n.config.json, or a "model" with its speaker names',
     );
   }
-  const targetLocales = options.locales?.length ? options.locales : configuredLocales;
+  const targetLocales = options.locales?.length
+    ? options.locales
+    : configuredLocales;
   for (const locale of targetLocales) {
     if (!configuredLocales.includes(locale)) {
-      throw new Error(`locale "${locale}" has no voice in i18n.config.json (voice.voices)`);
+      throw new Error(
+        `locale "${locale}" has no voice in i18n.config.json (voice.voices)`,
+      );
     }
   }
 
@@ -296,7 +334,9 @@ export async function runVoice(
   }
 
   const manifest = readManifest(config, cwd);
-  const voiced = Object.entries(manifest).filter(([, entry]) => entry.voice !== undefined);
+  const voiced = Object.entries(manifest).filter(
+    ([, entry]) => entry.voice !== undefined,
+  );
   if (!voiced.length) {
     console.log(
       'Nothing to voice — mark messages with <Trans voice="key"> or t("...", { voice: "key" }) and run "glotforge extract".',
@@ -319,7 +359,8 @@ export async function runVoice(
   for (const locale of targetLocales) {
     const variants = config.voice.voices[locale];
     const existing = readVoiceManifest(config, cwd, locale);
-    const catalog = locale === config.sourceLocale ? null : readCatalog(config, cwd, locale);
+    const catalog =
+      locale === config.sourceLocale ? null : readCatalog(config, cwd, locale);
 
     // Keys are rebuilt from the manifest every run so renames never leave a
     // stale key behind; variants no longer configured are dropped with
@@ -384,7 +425,9 @@ export async function runVoice(
           timingMode,
         };
         const current = next.entries[hash]?.[variant];
-        const state = options.force ? "stale" : entryIsCurrent(current, base, config);
+        const state = options.force
+          ? "stale"
+          : entryIsCurrent(current, base, config);
         if (state === "current") {
           alreadyCurrent++;
           continue;
@@ -392,7 +435,11 @@ export async function runVoice(
         // Existing audio can be kept when only the timing changed — except
         // for marks, which only come back from a fresh synthesis.
         let filesOnDisk = false;
-        if (state === "timing-only" && timingMode !== "marks" && current !== undefined) {
+        if (
+          state === "timing-only" &&
+          timingMode !== "marks" &&
+          current !== undefined
+        ) {
           filesOnDisk = true;
           for (const clip of current.clips) {
             if (!(await store.has(clip.file))) {
@@ -422,7 +469,11 @@ export async function runVoice(
   };
 
   /** What happens to a variant the config no longer has, for the plan and the report. */
-  const droppedNote = (name: string, files: number, when: "will" | "would" | "done"): string => {
+  const droppedNote = (
+    name: string,
+    files: number,
+    when: "will" | "would" | "done",
+  ): string => {
     const count = `${files} clip file(s)`;
     if (store.kind !== "local") {
       const action = when === "done" ? "dropped" : `it ${when} be dropped`;
@@ -435,7 +486,8 @@ export async function runVoice(
 
   if (!tasks.length) {
     if (options.dryRun) {
-      for (const [name, files] of dropped) console.log(droppedNote(name, files, "would"));
+      for (const [name, files] of dropped)
+        console.log(droppedNote(name, files, "would"));
     } else {
       await dropRetired();
       // Rewrite the catalogs that exist, so none goes on listing a variant
@@ -445,7 +497,8 @@ export async function runVoice(
           writeVoiceManifest(config, cwd, locale, vm);
         }
       }
-      for (const [name, files] of dropped) console.log(droppedNote(name, files, "done"));
+      for (const [name, files] of dropped)
+        console.log(droppedNote(name, files, "done"));
     }
     console.log(
       `Nothing to generate — ${alreadyCurrent} voiced entr${alreadyCurrent === 1 ? "y is" : "ies are"} current.` +
@@ -462,18 +515,33 @@ export async function runVoice(
   let estCost = 0;
   let estFamilyChars = 0;
   const unpriced = new Set<string>();
-  const perLocale = new Map<string, { entries: number; clips: number; chars: number; voice: string; mode: TimingMode }>();
+  const perLocale = new Map<
+    string,
+    {
+      entries: number;
+      clips: number;
+      chars: number;
+      voice: string;
+      mode: TimingMode;
+    }
+  >();
   for (const task of tasks) {
     const rowKey = `${task.locale}${task.variant === DEFAULT_VOICE_VARIANT ? "" : ` / ${task.variant}`}`;
-    const chars = task.reuse ? 0 : task.sentences.reduce((sum, s) => sum + s.length, 0);
+    const chars = task.reuse
+      ? 0
+      : task.sentences.reduce((sum, s) => sum + s.length, 0);
     const sttSeconds =
       task.timingMode === "align"
-        ? task.sentences.reduce((sum, s) => sum + s.length, 0) / CHARS_PER_SECOND
+        ? task.sentences.reduce((sum, s) => sum + s.length, 0) /
+          CHARS_PER_SECOND
         : 0;
     estChars += chars;
     estSttSeconds += sttSeconds;
     if (!task.spec.model) estFamilyChars += chars;
-    else if (chars > 0 && !pricePerMillionTokens(task.spec.model, config.voice.tokenPricing)) {
+    else if (
+      chars > 0 &&
+      !pricePerMillionTokens(task.spec.model, config.voice.tokenPricing)
+    ) {
       unpriced.add(task.spec.model);
     }
     estCost +=
@@ -481,7 +549,14 @@ export async function runVoice(
       (task.reuse
         ? 0
         : task.sentences.reduce(
-            (sum, s) => sum + synthesisCost(config, task.spec, s.length, s.length / CHARS_PER_SECOND),
+            (sum, s) =>
+              sum +
+              synthesisCost(
+                config,
+                task.spec,
+                s.length,
+                s.length / CHARS_PER_SECOND,
+              ),
             0,
           )) +
       (sttSeconds / 60) * config.voice.sttPerMinuteUsd;
@@ -512,11 +587,15 @@ export async function runVoice(
     );
   }
   for (const [name, files] of dropped) {
-    console.log(`  ${droppedNote(name, files, options.dryRun ? "would" : "will")}`);
+    console.log(
+      `  ${droppedNote(name, files, options.dryRun ? "would" : "will")}`,
+    );
   }
   console.log(
     `\nEstimate: ${estChars.toLocaleString()} characters synthesized` +
-      (estSttSeconds > 0 ? ` + ~${Math.ceil(estSttSeconds / 60)} min aligned` : "") +
+      (estSttSeconds > 0
+        ? ` + ~${Math.ceil(estSttSeconds / 60)} min aligned`
+        : "") +
       ` ≈ $${estCost.toFixed(4)}` +
       (estFamilyChars > 0 ? " (Google's monthly free tier may cover it)" : ""),
   );
@@ -610,14 +689,22 @@ export async function runVoice(
           }
           durationMs = audioDurationMs(audio, config.voice.format);
           totals.chars += sentence.length;
-          totals.costUsd += synthesisCost(config, spec, sentence.length, durationMs / 1000, tokens);
+          totals.costUsd += synthesisCost(
+            config,
+            spec,
+            sentence.length,
+            durationMs / 1000,
+            tokens,
+          );
           file = clipFile(
             task.locale,
             task.hash,
             task.variant,
             index,
             config.voice.format,
-            config.voice.fileNames === "fingerprint" ? audioFingerprint(audio) : undefined,
+            config.voice.fileNames === "fingerprint"
+              ? audioFingerprint(audio)
+              : undefined,
           );
           await store.write(file, audio);
           newFiles.push(file);
@@ -626,7 +713,9 @@ export async function runVoice(
         const clip: VoiceClip = { file, text: sentence, durationMs };
 
         if (localeMode === "marks") {
-          const fromMarks = timepoints ? wordsFromMarks(words, timepoints, durationMs) : null;
+          const fromMarks = timepoints
+            ? wordsFromMarks(words, timepoints, durationMs)
+            : null;
           if (fromMarks) {
             clip.words = fromMarks;
             sources.push("marks");
@@ -643,9 +732,15 @@ export async function runVoice(
         }
         if (localeMode === "align" && !clip.words) {
           try {
-            const heard = await recognizeWords(creds, config, audio, task.locale);
+            const heard = await recognizeWords(
+              creds,
+              config,
+              audio,
+              task.locale,
+            );
             totals.sttMs += durationMs;
-            totals.costUsd += (durationMs / 60_000) * config.voice.sttPerMinuteUsd;
+            totals.costUsd +=
+              (durationMs / 60_000) * config.voice.sttPerMinuteUsd;
             const aligned = alignWords(words, heard, durationMs);
             if (aligned) {
               clip.words = aligned;
@@ -703,24 +798,35 @@ export async function runVoice(
       clips,
     };
     const vm = voiceManifests.get(task.locale)!;
-    vm.entries[task.hash] = { ...(vm.entries[task.hash] ?? {}), [task.variant]: entry };
+    vm.entries[task.hash] = {
+      ...(vm.entries[task.hash] ?? {}),
+      [task.variant]: entry,
+    };
     // Persist after every entry — a crash loses nothing done.
     writeVoiceManifest(config, cwd, task.locale, vm);
     totals.generated++;
     done++;
     const preview =
-      task.sentences[0].length > 34 ? task.sentences[0].slice(0, 33) + "…" : task.sentences[0];
-    bar.update(done, `${task.locale}/${task.variant}  $${totals.costUsd.toFixed(4)}  "${preview}"`);
+      task.sentences[0].length > 34
+        ? task.sentences[0].slice(0, 33) + "…"
+        : task.sentences[0];
+    bar.update(
+      done,
+      `${task.locale}/${task.variant}  $${totals.costUsd.toFixed(4)}  "${preview}"`,
+    );
   };
 
   const concurrency = Math.max(1, config.voice.concurrency);
   let nextTask = 0;
-  const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, async () => {
-    while (nextTask < tasks.length) {
-      const task = tasks[nextTask++];
-      await runEntry(task);
-    }
-  });
+  const workers = Array.from(
+    { length: Math.min(concurrency, tasks.length) },
+    async () => {
+      while (nextTask < tasks.length) {
+        const task = tasks[nextTask++];
+        await runEntry(task);
+      }
+    },
+  );
   await Promise.all(workers);
   bar.finish();
 
@@ -732,7 +838,9 @@ export async function runVoice(
   // ---- report --------------------------------------------------------------
   console.log(
     `\nDone: ${totals.generated}/${tasks.length} message voices generated · ${totals.chars.toLocaleString()} characters` +
-      (totals.sttMs > 0 ? ` · ${(totals.sttMs / 60_000).toFixed(1)} min aligned` : "") +
+      (totals.sttMs > 0
+        ? ` · ${(totals.sttMs / 60_000).toFixed(1)} min aligned`
+        : "") +
       ` · cost $${totals.costUsd.toFixed(4)}`,
   );
   for (const note of totals.downgraded.values()) console.log(`  note: ${note}`);

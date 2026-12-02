@@ -208,7 +208,12 @@ export interface I18nConfig {
      */
     models?: Record<
       string,
-      { inputPerMTok: number; outputPerMTok: number; label?: string; tokenizer?: string }
+      {
+        inputPerMTok: number;
+        outputPerMTok: number;
+        label?: string;
+        tokenizer?: string;
+      }
     >;
     /** Messages per API request. Default 20. */
     batchSize?: number;
@@ -410,7 +415,10 @@ export interface I18nConfig {
 export interface ResolvedConfig
   extends Required<Omit<I18nConfig, "translation" | "voice">> {
   translation: Required<NonNullable<I18nConfig["translation"]>>;
-  voice: Omit<Required<NonNullable<I18nConfig["voice"]>>, "voices" | "storage" | "titles"> & {
+  voice: Omit<
+    Required<NonNullable<I18nConfig["voice"]>>,
+    "voices" | "storage" | "titles"
+  > & {
     /** Normalized: the titles that keep a sentence together, lower case, no full stop. Empty when off. */
     titles: string[];
     /** Normalized: locale -> variant name -> voice with its model, style and API, config order kept. */

@@ -6,6 +6,7 @@ import { readCatalog, readManifest, writeCatalog } from "./catalog";
 import {
   EFFORT_WHEN_THINKING_STAYS_ON,
   MODELS,
+  THINKING_TOKENS_PER_MESSAGE,
   costUsd,
   resolvePricing,
   type PricingSpec,
@@ -63,9 +64,11 @@ interface LocaleSettings {
   effort?: string;
   /** The measured tokenizer the output is weighed with; null is their average. */
   tokenizer: string | null;
+  /** Output tokens allowed for thinking, per message, when thinking is on. */
+  thinkingPerMessage: number;
 }
 
-interface WorkItem {
+export interface WorkItem {
   hash: string;
   message: string;
   context?: string;
@@ -80,9 +83,11 @@ interface LocaleWork {
   weight: LanguageWeight | null;
 }
 
-const SYSTEM_CACHE_HEADER = "You are the translation engine for a web application.";
+const SYSTEM_CACHE_HEADER =
+  "You are the translation engine for a web application.";
 
-function buildSystemPrompt(
+/** The instructions sent with every batch for one target locale. */
+export function buildSystemPrompt(
   config: ResolvedConfig,
   locale: string,
   language: string,
@@ -119,7 +124,8 @@ Translation guidance:
 - Prefer natural phrasing over literal word order.${appContext}${glossary}`;
 }
 
-function buildUserPayload(items: WorkItem[]): string {
+/** The messages of one batch, as the JSON the model is asked to translate. */
+export function buildUserPayload(items: WorkItem[]): string {
   return JSON.stringify(
     items.map((item) => ({
       id: item.hash,
@@ -144,12 +150,16 @@ function extractJson(text: string): Record<string, unknown> | null {
 
 function chunk<T>(items: T[], size: number): T[][] {
   const out: T[][] = [];
-  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
+  for (let i = 0; i < items.length; i += size)
+    out.push(items.slice(i, i + size));
   return out;
 }
 
 function confirm(question: string): Promise<boolean> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
   return new Promise((resolve) => {
     rl.question(question, (answer) => {
       rl.close();
@@ -157,13 +167,6 @@ function confirm(question: string): Promise<boolean> {
     });
   });
 }
-
-/**
- * Thinking a model does for each message of a batch, in output tokens. It
- * grows with the batch, and what was measured on real runs is about 100 to
- * 145 a message. Rough: it varies with the model, the effort and the text.
- */
-const THINKING_TOKENS_PER_MESSAGE = 120;
 
 /**
  * Output tokens spent on the JSON around each translated message: its id,
@@ -234,7 +237,10 @@ export async function runTranslate(
     const tokenizer = chooseTokenizer(
       ref.model,
       providerFamily(ref.provider, config),
-      (config.translation.models[ref.raw] ?? config.translation.models[ref.model])?.tokenizer,
+      (
+        config.translation.models[ref.raw] ??
+        config.translation.models[ref.model]
+      )?.tokenizer,
     );
     return {
       ref,
@@ -244,6 +250,8 @@ export async function runTranslate(
       thinking,
       effort: effort || undefined,
       tokenizer,
+      thinkingPerMessage:
+        spec?.thinkingTokensPerMessage ?? THINKING_TOKENS_PER_MESSAGE,
     };
   };
 
@@ -254,10 +262,16 @@ export async function runTranslate(
   };
   const inScope = (entry: Manifest[string]): boolean => {
     const files = entry.origins.map((o) => o.slice(0, o.lastIndexOf(":")));
-    if (scopeRes.include.length && !files.some((f) => matchesAny(f, scopeRes.include))) {
+    if (
+      scopeRes.include.length &&
+      !files.some((f) => matchesAny(f, scopeRes.include))
+    ) {
       return false;
     }
-    if (scopeRes.exclude.length && files.every((f) => matchesAny(f, scopeRes.exclude))) {
+    if (
+      scopeRes.exclude.length &&
+      files.every((f) => matchesAny(f, scopeRes.exclude))
+    ) {
       return false;
     }
     return true;
@@ -304,7 +318,9 @@ export async function runTranslate(
   }
 
   if (!work.length) {
-    console.log("Nothing to translate — every in-scope message is already in the catalogs.");
+    console.log(
+      "Nothing to translate — every in-scope message is already in the catalogs.",
+    );
     return;
   }
 
@@ -338,14 +354,22 @@ export async function runTranslate(
     // the target language, or the flat guess where the language has no
     // weight.
     const textTokens = (message: string): number =>
-      task.weight ? message.length * task.weight.tokensPerSourceChar : approxTokens(message);
-    const outGuess = Math.round(
-      task.items.reduce(
-        (sum, item) => sum + textTokens(item.message) + ANSWER_OVERHEAD_TOKENS,
-        0,
+      task.weight
+        ? message.length * task.weight.tokensPerSourceChar
+        : approxTokens(message);
+    // The answer, plus what the model spends thinking when thinking is on.
+    // That allowance is per model, because models differ tenfold in it.
+    const outGuess =
+      Math.round(
+        task.items.reduce(
+          (sum, item) =>
+            sum + textTokens(item.message) + ANSWER_OVERHEAD_TOKENS,
+          0,
+        ),
       ) +
-        (task.settings.thinking ? task.items.length * THINKING_TOKENS_PER_MESSAGE : 0),
-    );
+      (task.settings.thinking
+        ? task.items.length * task.settings.thinkingPerMessage
+        : 0);
     let inGuess: number | null = null;
     // Providers with a free counting endpoint get exact numbers for the
     // first batches; everything else extrapolates by observed chars/token.
@@ -368,7 +392,8 @@ export async function runTranslate(
       const ratio =
         countedChars > 0
           ? countedTokens / countedChars
-          : (tokensPerChar(config.sourceLocale, task.settings.tokenizer) ?? 1 / 3.6);
+          : (tokensPerChar(config.sourceLocale, task.settings.tokenizer) ??
+            1 / 3.6);
       inGuess = Math.round((system.length + payload.length) * ratio);
     }
     estInput += inGuess;
@@ -383,11 +408,15 @@ export async function runTranslate(
       `  ${lw.locale.padEnd(8)} ${String(lw.items.length).padStart(5)} messages  (${lw.language})  — ${s.label} [${s.ref.provider}], thinking ${s.thinking ? "on" : "off"}${s.effort ? `, effort ${s.effort}` : ""}`,
     );
   }
-  console.log("\nLanguage weights (output tokens against the same text in the source language):");
+  console.log(
+    "\nLanguage weights (output tokens against the same text in the source language):",
+  );
   for (const lw of work) {
     const locale = lw.locale.padEnd(8);
     if (!lw.weight) {
-      console.log(`  ${locale}  none   no FLORES-200 match, so estimated from the source length alone`);
+      console.log(
+        `  ${locale}  none   no FLORES-200 match, so estimated from the source length alone`,
+      );
       continue;
     }
     const share = Math.round(lw.weight.projectShare * 100);
@@ -400,12 +429,16 @@ export async function runTranslate(
   );
   if (countFailure !== null) {
     const flat = countFailure.replace(/\s+/g, " ").trim();
-    const reason = (flat.length > 200 ? `${flat.slice(0, 200)}…` : flat).replace(/\.$/, "");
+    const reason = (
+      flat.length > 200 ? `${flat.slice(0, 200)}…` : flat
+    ).replace(/\.$/, "");
     console.log(
       `(Input tokens could not be counted: ${reason}. The input figure is a rough guess.)`,
     );
   }
-  console.log("(Output and thinking are estimates; actuals are reported when the run finishes.)");
+  console.log(
+    "(Output and thinking are estimates; actuals are reported when the run finishes.)",
+  );
 
   if (options.dryRun) return;
   if (!options.yes) {
@@ -462,7 +495,11 @@ export async function runTranslate(
       totals.inputTokens += result.inputTokens;
       totals.outputTokens += result.outputTokens;
       // Priced at THIS task's model — locales may run on different models.
-      totals.costUsd += costUsd(pricing, result.inputTokens, result.outputTokens);
+      totals.costUsd += costUsd(
+        pricing,
+        result.inputTokens,
+        result.outputTokens,
+      );
 
       if (result.kind === "refusal") {
         for (const item of pending) {
@@ -479,7 +516,8 @@ export async function runTranslate(
           totals.failed.push({
             locale: task.locale,
             hash: item.hash,
-            reason: "output truncated — raise translation.maxTokens or lower batchSize",
+            reason:
+              "output truncated — raise translation.maxTokens or lower batchSize",
           });
         }
         return;
@@ -504,7 +542,9 @@ export async function runTranslate(
         totals.translated++;
         done++;
         const preview =
-          item.message.length > 34 ? item.message.slice(0, 33) + "…" : item.message;
+          item.message.length > 34
+            ? item.message.slice(0, 33) + "…"
+            : item.message;
         bar.update(
           done,
           `${task.locale}  $${totals.costUsd.toFixed(4)}  "${preview}"`,
@@ -528,12 +568,15 @@ export async function runTranslate(
   // Simple concurrency pool.
   const concurrency = Math.max(1, config.translation.concurrency);
   let nextTask = 0;
-  const workers = Array.from({ length: Math.min(concurrency, tasks.length) }, async () => {
-    while (nextTask < tasks.length) {
-      const task = tasks[nextTask++];
-      await runBatch(task);
-    }
-  });
+  const workers = Array.from(
+    { length: Math.min(concurrency, tasks.length) },
+    async () => {
+      while (nextTask < tasks.length) {
+        const task = tasks[nextTask++];
+        await runBatch(task);
+      }
+    },
+  );
   await Promise.all(workers);
   bar.finish();
 

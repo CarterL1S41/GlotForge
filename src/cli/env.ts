@@ -24,7 +24,10 @@ export function loadEnvFiles(cwd: string): void {
       if (!line || line.startsWith("#")) continue;
       const eq = line.indexOf("=");
       if (eq <= 0) continue;
-      const key = line.slice(0, eq).trim().replace(/^export\s+/, "");
+      const key = line
+        .slice(0, eq)
+        .trim()
+        .replace(/^export\s+/, "");
       if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
       if (process.env[key] !== undefined) continue;
       let value = line.slice(eq + 1).trim();

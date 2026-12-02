@@ -76,13 +76,23 @@ describe("createT in a translated locale", () => {
   });
 
   it("fills placeholders in the translation", () => {
-    expect(t({ message: "Hello {name}", values: { name: "Ana" } })).toBe("Hola Ana");
+    expect(t({ message: "Hello {name}", values: { name: "Ana" } })).toBe(
+      "Hola Ana",
+    );
   });
 
   it("treats a locale as source only when it matches the third argument", () => {
-    const frenchSource = createT("fr-FR", { [hashMessage("Enregistrer")]: "wrong" }, "fr-FR");
+    const frenchSource = createT(
+      "fr-FR",
+      { [hashMessage("Enregistrer")]: "wrong" },
+      "fr-FR",
+    );
     expect(frenchSource("Enregistrer")).toBe("Enregistrer");
-    const toEnglish = createT("en-US", { [hashMessage("Enregistrer")]: "Save" }, "fr-FR");
+    const toEnglish = createT(
+      "en-US",
+      { [hashMessage("Enregistrer")]: "Save" },
+      "fr-FR",
+    );
     expect(toEnglish("Enregistrer")).toBe("Save");
   });
 });
@@ -91,10 +101,14 @@ describe("rendering", () => {
   const t = createT("en-US", null);
 
   it("fills placeholders, leaving a missing one empty", () => {
-    expect(t({ message: "Hello {name}", values: { name: "Ana" } })).toBe("Hello Ana");
+    expect(t({ message: "Hello {name}", values: { name: "Ana" } })).toBe(
+      "Hello Ana",
+    );
     expect(t({ message: "{count} left", values: { count: 3 } })).toBe("3 left");
     expect(t({ message: "Hello {name}" })).toBe("Hello ");
-    expect(t({ message: "Hello {name}", values: { name: null } })).toBe("Hello ");
+    expect(t({ message: "Hello {name}", values: { name: null } })).toBe(
+      "Hello ",
+    );
   });
 
   it("picks the plural branch for the count", () => {
@@ -104,7 +118,8 @@ describe("rendering", () => {
   });
 
   it("prefers an exact match over a category", () => {
-    const message = "{count, plural, =0 {No items} =1 {Just one} one {# item} other {# items}}";
+    const message =
+      "{count, plural, =0 {No items} =1 {Just one} one {# item} other {# items}}";
     expect(t({ message, values: { count: 0 } })).toBe("No items");
     expect(t({ message, values: { count: 1 } })).toBe("Just one");
     expect(t({ message, values: { count: 5 } })).toBe("5 items");
@@ -112,15 +127,21 @@ describe("rendering", () => {
 
   it("formats # for the locale", () => {
     expect(t({ message: ITEMS, values: { count: 1234 } })).toBe("1,234 items");
-    const german = createT("de-DE", { [hashMessage(ITEMS)]: "{count, plural, other {# Artikel}}" });
-    expect(german({ message: ITEMS, values: { count: 1234 } })).toBe("1.234 Artikel");
+    const german = createT("de-DE", {
+      [hashMessage(ITEMS)]: "{count, plural, other {# Artikel}}",
+    });
+    expect(german({ message: ITEMS, values: { count: 1234 } })).toBe(
+      "1.234 Artikel",
+    );
   });
 
   it("uses the plural categories of the translated language", () => {
     const russian = createT("ru-RU", {
-      [hashMessage(ITEMS)]: "{count, plural, one {# A} few {# B} many {# C} other {# D}}",
+      [hashMessage(ITEMS)]:
+        "{count, plural, one {# A} few {# B} many {# C} other {# D}}",
     });
-    const render = (count: number) => russian({ message: ITEMS, values: { count } });
+    const render = (count: number) =>
+      russian({ message: ITEMS, values: { count } });
     expect(render(1)).toBe("1 A");
     expect(render(3)).toBe("3 B");
     expect(render(5)).toBe("5 C");
@@ -132,7 +153,9 @@ describe("rendering", () => {
     const indonesian = createT("id-ID", {
       [hashMessage(ITEMS)]: "{count, plural, other {# barang}}",
     });
-    expect(indonesian({ message: ITEMS, values: { count: 1 } })).toBe("1 barang");
+    expect(indonesian({ message: ITEMS, values: { count: 1 } })).toBe(
+      "1 barang",
+    );
   });
 
   it("picks a select branch, with other as the fallback", () => {
@@ -143,15 +166,18 @@ describe("rendering", () => {
   });
 
   it("keeps the count for # inside a select nested in a plural", () => {
-    const message = "{n, plural, other {{g, select, a {# left} other {# right}}}}";
+    const message =
+      "{n, plural, other {{g, select, a {# left} other {# right}}}}";
     expect(t({ message, values: { n: 4, g: "a" } })).toBe("4 left");
     expect(t({ message, values: { n: 4, g: "b" } })).toBe("4 right");
   });
 
   it("keeps the words of tags and drops the tags", () => {
-    expect(t({ message: "Contact <link>our team</link> before <bold>Friday</bold>" })).toBe(
-      "Contact our team before Friday",
-    );
+    expect(
+      t({
+        message: "Contact <link>our team</link> before <bold>Friday</bold>",
+      }),
+    ).toBe("Contact our team before Friday");
     expect(t({ message: "line<br/>break" })).toBe("linebreak");
   });
 
@@ -164,7 +190,9 @@ describe("messages that do not parse", () => {
   it("renders the source when the translation is broken", () => {
     const warn = quietWarnings();
     const t = createT("es-ES", { [hashMessage("Hello {name}")]: "Hola {name" });
-    expect(t({ message: "Hello {name}", values: { name: "Ana" } })).toBe("Hello Ana");
+    expect(t({ message: "Hello {name}", values: { name: "Ana" } })).toBe(
+      "Hello Ana",
+    );
     expect(warn).toHaveBeenCalled();
   });
 
@@ -179,11 +207,15 @@ describe("templates without the loader", () => {
   it("returns the source text for an interpolated template, and warns once", () => {
     const warn = quietWarnings();
     const name = "Ana";
-    const spanish = createT("es-ES", { [hashMessage("Welcome back, {name}")]: "Hola de nuevo" });
+    const spanish = createT("es-ES", {
+      [hashMessage("Welcome back, {name}")]: "Hola de nuevo",
+    });
     expect(spanish`Welcome back, ${name}`).toBe("Welcome back, Ana");
     expect(spanish`Welcome back, ${name}`).toBe("Welcome back, Ana");
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain("reached the runtime untransformed");
+    expect(String(warn.mock.calls[0][0])).toContain(
+      "reached the runtime untransformed",
+    );
   });
 
   it("writes a missing value as nothing", () => {
@@ -204,7 +236,12 @@ describe("makeT and the global t", () => {
     };
     const t = makeT(() => snapshot);
     expect(t("Save")).toBe("Save");
-    snapshot = { locale: "es-ES", sourceLocale: "en-US", catalog, pseudo: false };
+    snapshot = {
+      locale: "es-ES",
+      sourceLocale: "en-US",
+      catalog,
+      pseudo: false,
+    };
     expect(t("Save")).toBe("Guardar");
   });
 
@@ -224,7 +261,9 @@ describe("the pseudo-locale", () => {
   });
 
   it("leaves placeholder values as they are", () => {
-    expect(t({ message: "Hi {name}", values: { name: "Ana" } })).toBe(`${pseudoize("Hi ")}Ana`);
+    expect(t({ message: "Hi {name}", values: { name: "Ana" } })).toBe(
+      `${pseudoize("Hi ")}Ana`,
+    );
   });
 });
 

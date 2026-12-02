@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MODELS, costUsd, resolveModel, resolvePricing, thinkingParam } from "../../src/cli/models";
+import {
+  MODELS,
+  costUsd,
+  resolveModel,
+  resolvePricing,
+  thinkingParam,
+} from "../../src/cli/models";
 import { parseModelRef, resolveProvider } from "../../src/cli/providers";
 import type { ResolvedConfig } from "../../src/shared/types";
 
@@ -33,7 +39,9 @@ describe("parseModelRef", () => {
       model: "gpt-5.2",
       raw: "openai:gpt-5.2",
     });
-    expect(parseModelRef("openrouter:deepseek/deepseek-v4").model).toBe("deepseek/deepseek-v4");
+    expect(parseModelRef("openrouter:deepseek/deepseek-v4").model).toBe(
+      "deepseek/deepseek-v4",
+    );
     expect(parseModelRef("ollama:qwen3:8b")).toEqual({
       provider: "ollama",
       model: "qwen3:8b",
@@ -44,7 +52,9 @@ describe("parseModelRef", () => {
 
 describe("resolvePricing", () => {
   it("uses the built-in price of an Anthropic model", () => {
-    expect(resolvePricing("claude-opus-5", "anthropic", "claude-opus-5", {})).toEqual({
+    expect(
+      resolvePricing("claude-opus-5", "anthropic", "claude-opus-5", {}),
+    ).toEqual({
       label: "Claude Opus 5",
       pricing: { inputPerMTok: 5, outputPerMTok: 25 },
     });
@@ -58,12 +68,17 @@ describe("resolvePricing", () => {
         pricing: spec.pricing,
       });
       expect(spec.pricing.inputPerMTok).toBeGreaterThan(0);
-      expect(spec.pricing.outputPerMTok).toBeGreaterThan(spec.pricing.inputPerMTok);
+      expect(spec.pricing.outputPerMTok).toBeGreaterThan(
+        spec.pricing.inputPerMTok,
+      );
     }
   });
 
   it("carries the price written for each of the current models", () => {
-    const priceOf = (id: string) => [MODELS[id].pricing.inputPerMTok, MODELS[id].pricing.outputPerMTok];
+    const priceOf = (id: string) => [
+      MODELS[id].pricing.inputPerMTok,
+      MODELS[id].pricing.outputPerMTok,
+    ];
     expect(priceOf("claude-opus-5-5")).toEqual([4, 20]);
     expect(priceOf("claude-sonnet-5-5")).toEqual([2, 10]);
     expect(priceOf("claude-haiku-5-5")).toEqual([0.1, 0.5]);
@@ -74,10 +89,16 @@ describe("resolvePricing", () => {
   it("prefers a price from the config, by full reference or by model id", () => {
     const configured = {
       "openai:gpt-5.2": { inputPerMTok: 1.25, outputPerMTok: 10 },
-      "deepseek/deepseek-v4": { inputPerMTok: 0.3, outputPerMTok: 1.2, label: "DeepSeek" },
+      "deepseek/deepseek-v4": {
+        inputPerMTok: 0.3,
+        outputPerMTok: 1.2,
+        label: "DeepSeek",
+      },
       "claude-opus-5": { inputPerMTok: 1, outputPerMTok: 2 },
     };
-    expect(resolvePricing("openai:gpt-5.2", "openai", "gpt-5.2", configured)).toEqual({
+    expect(
+      resolvePricing("openai:gpt-5.2", "openai", "gpt-5.2", configured),
+    ).toEqual({
       label: "openai:gpt-5.2",
       pricing: { inputPerMTok: 1.25, outputPerMTok: 10 },
     });
@@ -88,21 +109,29 @@ describe("resolvePricing", () => {
         "deepseek/deepseek-v4",
         configured,
       ),
-    ).toEqual({ label: "DeepSeek", pricing: { inputPerMTok: 0.3, outputPerMTok: 1.2 } });
+    ).toEqual({
+      label: "DeepSeek",
+      pricing: { inputPerMTok: 0.3, outputPerMTok: 1.2 },
+    });
     // A config entry outranks the built-in price.
-    expect(resolvePricing("claude-opus-5", "anthropic", "claude-opus-5", configured).pricing).toEqual(
-      { inputPerMTok: 1, outputPerMTok: 2 },
-    );
+    expect(
+      resolvePricing("claude-opus-5", "anthropic", "claude-opus-5", configured)
+        .pricing,
+    ).toEqual({ inputPerMTok: 1, outputPerMTok: 2 });
   });
 
   it("assumes Opus pricing for an Anthropic model it does not know, with a warning", () => {
     const warn = quietWarnings();
-    expect(resolvePricing("claude-test-a", "anthropic", "claude-test-a", {})).toEqual({
+    expect(
+      resolvePricing("claude-test-a", "anthropic", "claude-test-a", {}),
+    ).toEqual({
       label: "claude-test-a",
       pricing: { inputPerMTok: 5, outputPerMTok: 25 },
     });
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain('"claude-test-a" is not in the registry');
+    expect(String(warn.mock.calls[0][0])).toContain(
+      '"claude-test-a" is not in the registry',
+    );
   });
 
   it("reports $0 for another provider's model with no price, with a warning", () => {
@@ -112,7 +141,9 @@ describe("resolvePricing", () => {
       pricing: { inputPerMTok: 0, outputPerMTok: 0 },
     });
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain('no pricing for "ollama:test-b"');
+    expect(String(warn.mock.calls[0][0])).toContain(
+      'no pricing for "ollama:test-b"',
+    );
   });
 
   it("warns about the same model only once", () => {
@@ -127,13 +158,21 @@ describe("resolvePricing", () => {
 
 describe("thinkingParam", () => {
   it("turns adaptive thinking on or off for a model that thinks by default", () => {
-    expect(thinkingParam(MODELS["claude-opus-5"], true)).toEqual({ type: "adaptive" });
-    expect(thinkingParam(MODELS["claude-opus-5"], false)).toEqual({ type: "disabled" });
-    expect(thinkingParam(MODELS["claude-sonnet-5"], false)).toEqual({ type: "disabled" });
+    expect(thinkingParam(MODELS["claude-opus-5"], true)).toEqual({
+      type: "adaptive",
+    });
+    expect(thinkingParam(MODELS["claude-opus-5"], false)).toEqual({
+      type: "disabled",
+    });
+    expect(thinkingParam(MODELS["claude-sonnet-5"], false)).toEqual({
+      type: "disabled",
+    });
   });
 
   it("asks for adaptive thinking only when wanted on a model that does not by default", () => {
-    expect(thinkingParam(MODELS["claude-opus-4-8"], true)).toEqual({ type: "adaptive" });
+    expect(thinkingParam(MODELS["claude-opus-4-8"], true)).toEqual({
+      type: "adaptive",
+    });
     expect(thinkingParam(MODELS["claude-opus-4-8"], false)).toBeUndefined();
   });
 
@@ -151,7 +190,9 @@ describe("thinkingParam", () => {
     expect(warn).not.toHaveBeenCalled();
     expect(thinkingParam(MODELS["claude-fable-5"], false)).toBeUndefined();
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain("cannot run with thinking off");
+    expect(String(warn.mock.calls[0][0])).toContain(
+      "cannot run with thinking off",
+    );
   });
 
   it("treats the newer Fable models the same way", () => {
@@ -164,13 +205,21 @@ describe("thinkingParam", () => {
   });
 
   it("turns thinking off on Haiku 5.5 the plain way", () => {
-    expect(thinkingParam(MODELS["claude-haiku-5-5"], true)).toEqual({ type: "adaptive" });
-    expect(thinkingParam(MODELS["claude-haiku-5-5"], false)).toEqual({ type: "disabled" });
+    expect(thinkingParam(MODELS["claude-haiku-5-5"], true)).toEqual({
+      type: "adaptive",
+    });
+    expect(thinkingParam(MODELS["claude-haiku-5-5"], false)).toEqual({
+      type: "disabled",
+    });
   });
 
   it("turns thinking off on Sonnet 5.5 with the setting that model takes", () => {
-    expect(thinkingParam(MODELS["claude-sonnet-5-5"], true)).toEqual({ type: "adaptive" });
-    expect(thinkingParam(MODELS["claude-sonnet-5-5"], false)).toEqual({ type: "between_tools" });
+    expect(thinkingParam(MODELS["claude-sonnet-5-5"], true)).toEqual({
+      type: "adaptive",
+    });
+    expect(thinkingParam(MODELS["claude-sonnet-5-5"], false)).toEqual({
+      type: "between_tools",
+    });
   });
 
   it("never sends a thinking setting to Opus 5.5, which always thinks", () => {
@@ -216,7 +265,9 @@ describe("resolveProvider", () => {
   });
 
   it("needs a base URL for a configured provider", () => {
-    expect(() => resolveProvider("test-nourl", config({ "test-nourl": {} }))).toThrow(
+    expect(() =>
+      resolveProvider("test-nourl", config({ "test-nourl": {} })),
+    ).toThrow(
       'translation provider "test-nourl" needs a baseUrl in translation.providers',
     );
   });

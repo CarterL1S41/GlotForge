@@ -16,7 +16,10 @@ const FILE = "/app/src/components/welcome.tsx";
 function run(source: string, file = FILE) {
   const warnings: string[] = [];
   const code = loader.call(
-    { resourcePath: file, emitWarning: (warning: Error) => warnings.push(warning.message) },
+    {
+      resourcePath: file,
+      emitWarning: (warning: Error) => warnings.push(warning.message),
+    },
     source,
   );
   return { code, warnings };
@@ -34,7 +37,8 @@ describe("the loader", () => {
     const source = HEADER + "export const x = <Trans>Save</Trans>;\n";
     const { code, warnings } = run(source);
     expect(code).toBe(
-      HEADER + `export const x = <Trans id="${hashMessage("Save")}" message={"Save"}>Save</Trans>;\n`,
+      HEADER +
+        `export const x = <Trans id="${hashMessage("Save")}" message={"Save"}>Save</Trans>;\n`,
     );
     expect(warnings).toEqual([]);
   });
@@ -49,7 +53,8 @@ describe("the loader", () => {
 
   it("reports problems as build warnings that name the file and line", () => {
     const source =
-      HEADER + "export const a = <Trans></Trans>;\nexport const b = <Trans context={c}>Post</Trans>;\n";
+      HEADER +
+      "export const a = <Trans></Trans>;\nexport const b = <Trans context={c}>Post</Trans>;\n";
     const { warnings } = run(source);
     expect(warnings).toEqual([
       `[glotforge] ${FILE}:2 empty <Trans>`,
@@ -58,7 +63,9 @@ describe("the loader", () => {
   });
 
   it("still returns code when a file has problems", () => {
-    const source = HEADER + "export const a = <Trans></Trans>;\nexport const b = <Trans>Save</Trans>;\n";
+    const source =
+      HEADER +
+      "export const a = <Trans></Trans>;\nexport const b = <Trans>Save</Trans>;\n";
     expect(run(source).code).toContain(`id="${hashMessage("Save")}"`);
   });
 
@@ -68,16 +75,22 @@ describe("the loader", () => {
   });
 
   it("reads a .ts file as TypeScript without JSX", () => {
-    const source = HEADER + "export const label = t`Saved`;\nexport const n = <number>(1 as unknown);\n";
+    const source =
+      HEADER +
+      "export const label = t`Saved`;\nexport const n = <number>(1 as unknown);\n";
     const { code, warnings } = run(source, "/app/src/labels.ts");
-    expect(code).toContain(`t({ id: "${hashMessage("Saved")}", message: "Saved" })`);
+    expect(code).toContain(
+      `t({ id: "${hashMessage("Saved")}", message: "Saved" })`,
+    );
     expect(warnings).toEqual([]);
   });
 });
 
 describe("transform", () => {
   it("returns the code and the diagnostics for a custom build step", () => {
-    const source = HEADER + "export const a = <Trans></Trans>;\nexport const b = <Trans>Save</Trans>;\n";
+    const source =
+      HEADER +
+      "export const a = <Trans></Trans>;\nexport const b = <Trans>Save</Trans>;\n";
     const result = transform(source, FILE);
     expect(result.code).toBe(analyzeSource(source, FILE).code);
     expect(result.diagnostics).toEqual([{ line: 2, problem: "empty <Trans>" }]);

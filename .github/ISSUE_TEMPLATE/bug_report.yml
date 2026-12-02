@@ -1,0 +1,52 @@
+name: Bug report
+description: Something GlotForge does wrong
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, and what GlotForge did. Paste the command and its output if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: The smallest example that shows it
+      description: A component, a message, or the relevant part of i18n.config.json. Leave out API keys.
+      render: tsx
+  - type: input
+    id: glotforge
+    attributes:
+      label: GlotForge version
+      placeholder: "2.0.0"
+    validations:
+      required: true
+  - type: input
+    id: framework
+    attributes:
+      label: Framework and bundler
+      placeholder: "Next.js 16.4, Turbopack"
+  - type: input
+    id: node
+    attributes:
+      label: Node version
+      placeholder: "22.12"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where it happens
+      options:
+        - extract
+        - translate
+        - voice
+        - the loader (build time)
+        - the runtime (in the browser or on the server)
+        - the ESLint plugin
+        - something else

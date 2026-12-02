@@ -26,7 +26,9 @@ function lint(code: string, options?: Record<string, unknown>): Found[] {
       "glotforge/no-block-in-trans": "error",
     },
   };
-  const messages = new Linter().verify(code, [config] as never, { filename: "sample.jsx" });
+  const messages = new Linter().verify(code, [config] as never, {
+    filename: "sample.jsx",
+  });
   for (const message of messages) {
     // A parse failure would hide every real result.
     expect(message.fatal, message.message).toBeFalsy();
@@ -52,7 +54,10 @@ describe("the plugin", () => {
 
   it("is named glotforge and offers both rules", () => {
     expect(plugin.meta.name).toBe("glotforge");
-    expect(Object.keys(plugin.rules).sort()).toEqual(["no-bare-text", "no-block-in-trans"]);
+    expect(Object.keys(plugin.rules).sort()).toEqual([
+      "no-bare-text",
+      "no-block-in-trans",
+    ]);
   });
 
   it("has a recommended config that turns both rules on for JSX files", () => {
@@ -69,15 +74,22 @@ describe("the plugin", () => {
     });
   });
 
-  it("runs as the recommended config", () => {
+  // The first lint of a run loads ESLint's parser and rules, which takes
+  // seconds on a busy machine, so this one gets longer than the default.
+  it("runs as the recommended config", { timeout: 30_000 }, () => {
     const messages = new Linter().verify(
       "const x = <p>Hello</p>;",
       [
-        { ...(plugin.configs.recommended as object), languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } } },
+        {
+          ...(plugin.configs.recommended as object),
+          languageOptions: { parserOptions: { ecmaFeatures: { jsx: true } } },
+        },
       ] as never,
       { filename: "sample.jsx" },
     );
-    expect(messages.map((message) => message.ruleId)).toEqual(["glotforge/no-bare-text"]);
+    expect(messages.map((message) => message.ruleId)).toEqual([
+      "glotforge/no-bare-text",
+    ]);
   });
 });
 
@@ -104,7 +116,9 @@ describe("no-bare-text on JSX text", () => {
 
   it("accepts text inside <Trans>, however deep", () => {
     expect(ids("const x = <p><Trans>Hello</Trans></p>;")).toEqual([]);
-    expect(ids('const x = <Trans>Contact <a href="/x">our <b>team</b></a></Trans>;')).toEqual([]);
+    expect(
+      ids('const x = <Trans>Contact <a href="/x">our <b>team</b></a></Trans>;'),
+    ).toEqual([]);
   });
 
   it("accepts text that has no letters", () => {
@@ -136,26 +150,36 @@ describe("no-bare-text on strings in braces", () => {
       "bareExpression",
     ]);
     // Only the branch that is a written string.
-    expect(ids('const x = <p>{isOpen ? label : "Closed"}</p>;')).toEqual(["bareExpression"]);
-    expect(ids('const x = <p>{isOpen ? t("Open") : "Closed"}</p>;')).toEqual(["bareExpression"]);
-  });
-
-  it("flags a fallback or a guarded string", () => {
-    expect(ids('const x = <p>{name || "Unknown"}</p>;')).toEqual(["bareExpression"]);
-    expect(ids('const x = <p>{title ?? "Untitled"}</p>;')).toEqual(["bareExpression"]);
-    expect(ids('const x = <p>{ready && "Done"}</p>;')).toEqual(["bareExpression"]);
-  });
-
-  it("flags strings nested several levels down", () => {
-    expect(ids('const x = <p>{a ? (b ? "One" : "Two") : c || "Three"}</p>;')).toEqual([
+    expect(ids('const x = <p>{isOpen ? label : "Closed"}</p>;')).toEqual([
       "bareExpression",
-      "bareExpression",
+    ]);
+    expect(ids('const x = <p>{isOpen ? t("Open") : "Closed"}</p>;')).toEqual([
       "bareExpression",
     ]);
   });
 
+  it("flags a fallback or a guarded string", () => {
+    expect(ids('const x = <p>{name || "Unknown"}</p>;')).toEqual([
+      "bareExpression",
+    ]);
+    expect(ids('const x = <p>{title ?? "Untitled"}</p>;')).toEqual([
+      "bareExpression",
+    ]);
+    expect(ids('const x = <p>{ready && "Done"}</p>;')).toEqual([
+      "bareExpression",
+    ]);
+  });
+
+  it("flags strings nested several levels down", () => {
+    expect(
+      ids('const x = <p>{a ? (b ? "One" : "Two") : c || "Three"}</p>;'),
+    ).toEqual(["bareExpression", "bareExpression", "bareExpression"]);
+  });
+
   it("flags an untagged template", () => {
-    expect(ids("const x = <p>{`Hello ${name}`}</p>;")).toEqual(["bareExpression"]);
+    expect(ids("const x = <p>{`Hello ${name}`}</p>;")).toEqual([
+      "bareExpression",
+    ]);
     expect(ids("const x = <p>{`Total`}</p>;")).toEqual(["bareExpression"]);
   });
 
@@ -167,7 +191,9 @@ describe("no-bare-text on strings in braces", () => {
   });
 
   it("accepts t and msg in any of those places", () => {
-    expect(ids('const x = <p>{isOpen ? t("Open") : t("Closed")}</p>;')).toEqual([]);
+    expect(ids('const x = <p>{isOpen ? t("Open") : t("Closed")}</p>;')).toEqual(
+      [],
+    );
     expect(ids("const x = <p>{name || t`Unknown`}</p>;")).toEqual([]);
     expect(ids("const x = <p>{t`Hello ${name}`}</p>;")).toEqual([]);
     expect(ids("const x = <p>{t(label)}</p>;")).toEqual([]);
@@ -181,47 +207,74 @@ describe("no-bare-text on strings in braces", () => {
   });
 
   it("accepts a string in braces inside <Trans>, where it is literal text", () => {
-    expect(ids('const x = <Trans>Hello{" "}<b>there</b>, {"friend"}</Trans>;')).toEqual([]);
+    expect(
+      ids('const x = <Trans>Hello{" "}<b>there</b>, {"friend"}</Trans>;'),
+    ).toEqual([]);
   });
 
   it("accepts strings that are not rendered as text", () => {
-    expect(ids('const x = <p className={active ? "on" : "off"}>{label}</p>;')).toEqual([]);
-    expect(ids('const x = <a href={external ? "https://example.com" : "/home"}>{label}</a>;')).toEqual(
-      [],
-    );
-    expect(ids('const x = <p>{items.map((item) => item.label || "none")}</p>;')).toEqual([]);
+    expect(
+      ids('const x = <p className={active ? "on" : "off"}>{label}</p>;'),
+    ).toEqual([]);
+    expect(
+      ids(
+        'const x = <a href={external ? "https://example.com" : "/home"}>{label}</a>;',
+      ),
+    ).toEqual([]);
+    expect(
+      ids('const x = <p>{items.map((item) => item.label || "none")}</p>;'),
+    ).toEqual([]);
   });
 
   it("follows allowedStrings", () => {
     const options = { allowedStrings: ["Acme", "N/A"] };
     expect(ids('const x = <p>{brand || "Acme"}</p>;', options)).toEqual([]);
     expect(ids('const x = <p>{value ?? "N/A"}</p>;', options)).toEqual([]);
-    expect(ids('const x = <p>{value ?? "Not available"}</p>;', options)).toEqual(["bareExpression"]);
+    expect(
+      ids('const x = <p>{value ?? "Not available"}</p>;', options),
+    ).toEqual(["bareExpression"]);
   });
 });
 
 describe("no-bare-text on attribute expressions", () => {
   it("flags each string a watched attribute can take", () => {
-    const found = lint('const x = <input placeholder={isNew ? "Name" : "New name"} />;');
-    expect(found.map((item) => item.id)).toEqual(["bareAttribute", "bareAttribute"]);
+    const found = lint(
+      'const x = <input placeholder={isNew ? "Name" : "New name"} />;',
+    );
+    expect(found.map((item) => item.id)).toEqual([
+      "bareAttribute",
+      "bareAttribute",
+    ]);
     expect(found[0].message).toContain('"placeholder"');
   });
 
   it("flags a fallback", () => {
-    expect(ids('const x = <img alt={caption || "Photo"} />;')).toEqual(["bareAttribute"]);
-    expect(ids('const x = <button aria-label={label ?? "Close"} />;')).toEqual(["bareAttribute"]);
+    expect(ids('const x = <img alt={caption || "Photo"} />;')).toEqual([
+      "bareAttribute",
+    ]);
+    expect(ids('const x = <button aria-label={label ?? "Close"} />;')).toEqual([
+      "bareAttribute",
+    ]);
   });
 
   it("accepts translated branches, values and other attributes", () => {
-    expect(ids('const x = <input placeholder={isNew ? t("Name") : t("New name")} />;')).toEqual([]);
+    expect(
+      ids(
+        'const x = <input placeholder={isNew ? t("Name") : t("New name")} />;',
+      ),
+    ).toEqual([]);
     expect(ids("const x = <img alt={caption || altText} />;")).toEqual([]);
-    expect(ids('const x = <input type={secret ? "password" : "text"} />;')).toEqual([]);
+    expect(
+      ids('const x = <input type={secret ? "password" : "text"} />;'),
+    ).toEqual([]);
   });
 
   it("follows allowedStrings", () => {
-    expect(ids('const x = <img alt={caption || "Acme"} />;', { allowedStrings: ["Acme"] })).toEqual(
-      [],
-    );
+    expect(
+      ids('const x = <img alt={caption || "Acme"} />;', {
+        allowedStrings: ["Acme"],
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -243,12 +296,18 @@ describe("no-bare-text on attributes", () => {
     ["alt"],
     ["label"],
   ])("watches %s by default", (attribute) => {
-    expect(ids(`const x = <i ${attribute}="Hello" />;`)).toEqual(["bareAttribute"]);
+    expect(ids(`const x = <i ${attribute}="Hello" />;`)).toEqual([
+      "bareAttribute",
+    ]);
   });
 
   it("flags a string or an untagged template in braces", () => {
-    expect(ids('const x = <input placeholder={"Search"} />;')).toEqual(["bareAttribute"]);
-    expect(ids("const x = <input placeholder={`Search ${scope}`} />;")).toEqual(["bareAttribute"]);
+    expect(ids('const x = <input placeholder={"Search"} />;')).toEqual([
+      "bareAttribute",
+    ]);
+    expect(ids("const x = <input placeholder={`Search ${scope}`} />;")).toEqual(
+      ["bareAttribute"],
+    );
   });
 
   it("accepts t in any form", () => {
@@ -263,7 +322,11 @@ describe("no-bare-text on attributes", () => {
   });
 
   it("leaves other attributes alone", () => {
-    expect(ids('const x = <a className="btn primary" href="/home" data-id="main" />;')).toEqual([]);
+    expect(
+      ids(
+        'const x = <a className="btn primary" href="/home" data-id="main" />;',
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -279,8 +342,12 @@ describe("no-bare-text options", () => {
 
   it("watches only the attributes it is given", () => {
     const options = { attributes: ["data-tip"] };
-    expect(ids('const x = <i data-tip="Hello" />;', options)).toEqual(["bareAttribute"]);
-    expect(ids('const x = <input placeholder="Search" />;', options)).toEqual([]);
+    expect(ids('const x = <i data-tip="Hello" />;', options)).toEqual([
+      "bareAttribute",
+    ]);
+    expect(ids('const x = <input placeholder="Search" />;', options)).toEqual(
+      [],
+    );
   });
 });
 
@@ -306,34 +373,50 @@ describe("no-block-in-trans", () => {
     expect(found[0].message).toContain("<div>");
   });
 
-  it.each([["p"], ["section"], ["ul"], ["li"], ["h1"], ["table"], ["form"], ["blockquote"]])(
-    "flags <%s>",
-    (element) => {
-      expect(ids(`const x = <Trans><${element}>Hello</${element}></Trans>;`)).toEqual([
-        "blockElement",
-      ]);
-    },
-  );
+  it.each([
+    ["p"],
+    ["section"],
+    ["ul"],
+    ["li"],
+    ["h1"],
+    ["table"],
+    ["form"],
+    ["blockquote"],
+  ])("flags <%s>", (element) => {
+    expect(
+      ids(`const x = <Trans><${element}>Hello</${element}></Trans>;`),
+    ).toEqual(["blockElement"]);
+  });
 
   it("flags a block element nested inside an inline one", () => {
-    expect(ids("const x = <Trans><span><p>Hello</p></span></Trans>;")).toEqual(["blockElement"]);
+    expect(ids("const x = <Trans><span><p>Hello</p></span></Trans>;")).toEqual([
+      "blockElement",
+    ]);
   });
 
   it("flags a self-closing block element", () => {
-    expect(ids("const x = <Trans>Above<hr />Below</Trans>;")).toEqual(["blockElement"]);
+    expect(ids("const x = <Trans>Above<hr />Below</Trans>;")).toEqual([
+      "blockElement",
+    ]);
   });
 
   it("flags a <Trans> inside a <Trans>", () => {
-    expect(ids("const x = <Trans>Outer <Trans>inner</Trans></Trans>;")).toEqual(["nestedTrans"]);
+    expect(ids("const x = <Trans>Outer <Trans>inner</Trans></Trans>;")).toEqual(
+      ["nestedTrans"],
+    );
   });
 
   it("accepts inline elements and components", () => {
     expect(
-      ids('const x = <Trans>Read <a href="/x">the <b>guide</b></a><br />or <Tip>ask</Tip></Trans>;'),
+      ids(
+        'const x = <Trans>Read <a href="/x">the <b>guide</b></a><br />or <Tip>ask</Tip></Trans>;',
+      ),
     ).toEqual([]);
   });
 
   it("accepts block elements around <Trans>", () => {
-    expect(ids("const x = <div><p><Trans>Hello</Trans></p></div>;")).toEqual([]);
+    expect(ids("const x = <div><p><Trans>Hello</Trans></p></div>;")).toEqual(
+      [],
+    );
   });
 });

@@ -19,14 +19,20 @@ function tone(seconds: number, sampleRate: number, channels = 1): PcmAudio {
   const frames = Math.round(seconds * sampleRate);
   const samples = new Int16Array(frames * channels);
   for (let i = 0; i < frames; i++) {
-    const value = Math.round(Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 12000);
+    const value = Math.round(
+      Math.sin((2 * Math.PI * 440 * i) / sampleRate) * 12000,
+    );
     for (let c = 0; c < channels; c++) samples[i * channels + c] = value;
   }
   return { sampleRate, channels, samples };
 }
 
 /** An MP3 made of `count` empty frames with the given four header bytes. */
-function mp3Frames(header: number[], frameLength: number, count: number): Buffer {
+function mp3Frames(
+  header: number[],
+  frameLength: number,
+  count: number,
+): Buffer {
   const frame = Buffer.alloc(frameLength);
   Buffer.from(header).copy(frame, 0);
   return Buffer.concat(Array.from({ length: count }, () => frame));
@@ -50,7 +56,9 @@ describe("WAV", () => {
   it("reads back the duration", () => {
     expect(audioDurationMs(wavFromPcm(tone(1, 24000)), "LINEAR16")).toBe(1000);
     expect(audioDurationMs(wavFromPcm(tone(0.5, 24000)), "LINEAR16")).toBe(500);
-    expect(audioDurationMs(wavFromPcm(tone(1, 44100, 2)), "LINEAR16")).toBe(1000);
+    expect(audioDurationMs(wavFromPcm(tone(1, 44100, 2)), "LINEAR16")).toBe(
+      1000,
+    );
   });
 
   it("reads back the samples it wrote", () => {
@@ -79,13 +87,19 @@ describe("WAV", () => {
   });
 
   it("refuses bytes that are not a WAV file", () => {
-    expect(() => audioDurationMs(Buffer.from("nope"), "LINEAR16")).toThrow("not a WAV file");
-    expect(() => audioDurationMs(Buffer.alloc(64), "LINEAR16")).toThrow("not a WAV file");
+    expect(() => audioDurationMs(Buffer.from("nope"), "LINEAR16")).toThrow(
+      "not a WAV file",
+    );
+    expect(() => audioDurationMs(Buffer.alloc(64), "LINEAR16")).toThrow(
+      "not a WAV file",
+    );
   });
 
   it("refuses a WAV file with no audio in it", () => {
     const headerOnly = wavFromPcm(tone(1, 24000)).subarray(0, 36);
-    expect(() => audioDurationMs(headerOnly, "LINEAR16")).toThrow("WAV file has no data chunk");
+    expect(() => audioDurationMs(headerOnly, "LINEAR16")).toThrow(
+      "WAV file has no data chunk",
+    );
     expect(() => readPcm(headerOnly)).toThrow("WAV file has no data chunk");
   });
 
@@ -104,7 +118,9 @@ describe("raw PCM from a speech model", () => {
     expect(pcm.sampleRate).toBe(16000);
     expect(pcm.channels).toBe(1);
     expect(Array.from(pcm.samples)).toEqual([1, 2, 3, 4]);
-    expect(readPcm(bytes, "audio/L16;codec=pcm;rate=24000").sampleRate).toBe(24000);
+    expect(readPcm(bytes, "audio/L16;codec=pcm;rate=24000").sampleRate).toBe(
+      24000,
+    );
   });
 
   it("takes the channel count when the MIME type gives one", () => {
@@ -118,21 +134,28 @@ describe("raw PCM from a speech model", () => {
   });
 
   it("drops a trailing odd byte", () => {
-    expect(readPcm(Buffer.from([1, 0, 2, 0, 9]), "audio/L16;rate=24000").samples.length).toBe(2);
+    expect(
+      readPcm(Buffer.from([1, 0, 2, 0, 9]), "audio/L16;rate=24000").samples
+        .length,
+    ).toBe(2);
   });
 
   it("refuses audio it does not know how to read", () => {
     expect(() => readPcm(bytes, "audio/ogg")).toThrow(
       "unexpected audio from the speech model (audio/ogg)",
     );
-    expect(() => readPcm(bytes)).toThrow("unexpected audio from the speech model (no MIME type)");
+    expect(() => readPcm(bytes)).toThrow(
+      "unexpected audio from the speech model (no MIME type)",
+    );
   });
 });
 
 describe("MP3 duration", () => {
   it("counts the frames of an MPEG-1 file", () => {
     const mp3 = mp3Frames(MPEG1_HEADER, MPEG1_FRAME_BYTES, 100);
-    expect(audioDurationMs(mp3, "MP3")).toBe(Math.round(((100 * 1152) / 44100) * 1000));
+    expect(audioDurationMs(mp3, "MP3")).toBe(
+      Math.round(((100 * 1152) / 44100) * 1000),
+    );
   });
 
   it("counts the frames of an MPEG-2 file, the kind a 24 kHz voice produces", () => {
@@ -143,8 +166,14 @@ describe("MP3 duration", () => {
   it("skips an ID3 tag, even one that contains what looks like a frame", () => {
     const body = Buffer.alloc(20);
     Buffer.from(MPEG2_HEADER).copy(body, 4);
-    const tag = Buffer.concat([Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 20]), body]);
-    const mp3 = Buffer.concat([tag, mp3Frames(MPEG2_HEADER, MPEG2_FRAME_BYTES, 125)]);
+    const tag = Buffer.concat([
+      Buffer.from([0x49, 0x44, 0x33, 4, 0, 0, 0, 0, 0, 20]),
+      body,
+    ]);
+    const mp3 = Buffer.concat([
+      tag,
+      mp3Frames(MPEG2_HEADER, MPEG2_FRAME_BYTES, 125),
+    ]);
     expect(audioDurationMs(mp3, "MP3")).toBe(3000);
   });
 
@@ -152,12 +181,17 @@ describe("MP3 duration", () => {
     const info = Buffer.alloc(MPEG2_FRAME_BYTES);
     Buffer.from(MPEG2_HEADER).copy(info, 0);
     info.write("Xing", 21, "ascii");
-    const mp3 = Buffer.concat([info, mp3Frames(MPEG2_HEADER, MPEG2_FRAME_BYTES, 125)]);
+    const mp3 = Buffer.concat([
+      info,
+      mp3Frames(MPEG2_HEADER, MPEG2_FRAME_BYTES, 125),
+    ]);
     expect(audioDurationMs(mp3, "MP3")).toBe(3000);
   });
 
   it("refuses bytes with no audio frames", () => {
-    expect(() => audioDurationMs(Buffer.alloc(200), "MP3")).toThrow("no MPEG audio frames found");
+    expect(() => audioDurationMs(Buffer.alloc(200), "MP3")).toThrow(
+      "no MPEG audio frames found",
+    );
   });
 });
 
@@ -171,7 +205,11 @@ describe("MP3 encoding", () => {
   });
 
   it("encodes silence", async () => {
-    const silence: PcmAudio = { sampleRate: 24000, channels: 1, samples: new Int16Array(12000) };
+    const silence: PcmAudio = {
+      sampleRate: 24000,
+      channels: 1,
+      samples: new Int16Array(12000),
+    };
     const mp3 = await mp3FromPcm(silence, 64);
     const durationMs = audioDurationMs(mp3, "MP3");
     expect(durationMs).toBeGreaterThanOrEqual(490);

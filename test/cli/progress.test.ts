@@ -12,7 +12,10 @@ const EMPTY = String.fromCodePoint(0x2591);
 const terminal = Object.getOwnPropertyDescriptor(process.stdout, "isTTY");
 
 function setTerminal(isTTY: boolean): void {
-  Object.defineProperty(process.stdout, "isTTY", { value: isTTY, configurable: true });
+  Object.defineProperty(process.stdout, "isTTY", {
+    value: isTTY,
+    configurable: true,
+  });
 }
 
 afterEach(() => {
@@ -24,14 +27,18 @@ afterEach(() => {
 describe("ProgressBar on a terminal", () => {
   function written(run: (bar: ProgressBar) => void, total: number): string[] {
     setTerminal(true);
-    const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const write = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
     run(new ProgressBar(total));
     return write.mock.calls.map((call) => String(call[0]));
   }
 
   it("redraws one line with a bar, the count and the detail", () => {
     const out = written((bar) => bar.update(1, "es-ES  first"), 4);
-    expect(out).toEqual([`\r${FILLED.repeat(6)}${EMPTY.repeat(18)} 1/4  es-ES  first`]);
+    expect(out).toEqual([
+      `\r${FILLED.repeat(6)}${EMPTY.repeat(18)} 1/4  es-ES  first`,
+    ]);
   });
 
   it("fills the bar as work completes", () => {
@@ -77,7 +84,9 @@ describe("ProgressBar on a terminal", () => {
 describe("ProgressBar when output is piped", () => {
   function logged(run: (bar: ProgressBar) => void, total: number): string[] {
     setTerminal(false);
-    const write = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
+    const write = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation(() => true);
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     run(new ProgressBar(total));
     expect(write).not.toHaveBeenCalled();

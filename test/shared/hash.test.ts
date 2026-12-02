@@ -10,7 +10,9 @@ import { hashMessage } from "../../src/shared/hash";
 
 describe("hashMessage", () => {
   it("gives the same hash for the same message", () => {
-    expect(hashMessage("Save your changes")).toBe(hashMessage("Save your changes"));
+    expect(hashMessage("Save your changes")).toBe(
+      hashMessage("Save your changes"),
+    );
     expect(hashMessage("Wire", "wire as in wire request")).toBe(
       hashMessage("Wire", "wire as in wire request"),
     );
@@ -64,18 +66,30 @@ describe("hashMessage", () => {
   it("keeps the pinned hashes", () => {
     expect(hashMessage("")).toMatchInlineSnapshot(`"22tbks0jvuo"`);
     expect(hashMessage("Save")).toMatchInlineSnapshot(`"w5mcfneivs"`);
-    expect(hashMessage("Save your changes before leaving.")).toMatchInlineSnapshot(`"2g4p4ueiuf2"`);
-    expect(hashMessage("Welcome back, {firstName}")).toMatchInlineSnapshot(`"1wyi3vdpibw"`);
+    expect(
+      hashMessage("Save your changes before leaving."),
+    ).toMatchInlineSnapshot(`"2g4p4ueiuf2"`);
+    expect(hashMessage("Welcome back, {firstName}")).toMatchInlineSnapshot(
+      `"1wyi3vdpibw"`,
+    );
     expect(
       hashMessage("Contact <link>our team</link> before <bold>Friday</bold>"),
     ).toMatchInlineSnapshot(`"2a5gq1q0hsx"`);
     expect(
-      hashMessage("{value, plural, =0 {No items} one {# item} other {# items}}"),
+      hashMessage(
+        "{value, plural, =0 {No items} one {# item} other {# items}}",
+      ),
     ).toMatchInlineSnapshot(`"dx3i6uwaql"`);
-    expect(hashMessage("Price: \\{amount\\}")).toMatchInlineSnapshot(`"2clykaimvcj"`);
+    expect(hashMessage("Price: \\{amount\\}")).toMatchInlineSnapshot(
+      `"2clykaimvcj"`,
+    );
     expect(hashMessage("保存")).toMatchInlineSnapshot(`"anfja96l75"`);
     expect(hashMessage("Сохранить")).toMatchInlineSnapshot(`"1ebb5yklcp6"`);
-    expect(hashMessage("Wire", "wire as in wire request")).toMatchInlineSnapshot(`"craaodr6ob"`);
-    expect(hashMessage("Post", "verb, as in publish a post")).toMatchInlineSnapshot(`"vlf36sxpsn"`);
+    expect(
+      hashMessage("Wire", "wire as in wire request"),
+    ).toMatchInlineSnapshot(`"craaodr6ob"`);
+    expect(
+      hashMessage("Post", "verb, as in publish a post"),
+    ).toMatchInlineSnapshot(`"vlf36sxpsn"`);
   });
 });

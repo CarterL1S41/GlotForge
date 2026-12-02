@@ -33,7 +33,11 @@ interface EstreeNode {
 
 interface RuleContext {
   options: unknown[];
-  report(descriptor: { node: EstreeNode; messageId: string; data?: Record<string, string> }): void;
+  report(descriptor: {
+    node: EstreeNode;
+    messageId: string;
+    data?: Record<string, string>;
+  }): void;
 }
 
 interface RuleModule {
@@ -58,11 +62,46 @@ const DEFAULT_ATTRIBUTES = [
 ];
 
 const BLOCK_ELEMENTS = new Set([
-  "div", "p", "section", "article", "main", "aside", "header", "footer",
-  "nav", "ul", "ol", "li", "table", "thead", "tbody", "tfoot", "tr", "td",
-  "th", "form", "fieldset", "legend", "h1", "h2", "h3", "h4", "h5", "h6",
-  "blockquote", "pre", "dl", "dt", "dd", "figure", "figcaption", "hr",
-  "address", "details", "summary", "dialog",
+  "div",
+  "p",
+  "section",
+  "article",
+  "main",
+  "aside",
+  "header",
+  "footer",
+  "nav",
+  "ul",
+  "ol",
+  "li",
+  "table",
+  "thead",
+  "tbody",
+  "tfoot",
+  "tr",
+  "td",
+  "th",
+  "form",
+  "fieldset",
+  "legend",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+  "blockquote",
+  "pre",
+  "dl",
+  "dt",
+  "dd",
+  "figure",
+  "figcaption",
+  "hr",
+  "address",
+  "details",
+  "summary",
+  "dialog",
 ]);
 
 function jsxElementName(node: EstreeNode): string | null {
@@ -189,11 +228,16 @@ const noBareText: RuleModule = {
         // Only an expression rendered as text: a child of an element or a
         // fragment. An attribute's expression is handled with its attribute.
         const parent = node.parent;
-        if (!parent || (parent.type !== "JSXElement" && parent.type !== "JSXFragment")) return;
+        if (
+          !parent ||
+          (parent.type !== "JSXElement" && parent.type !== "JSXFragment")
+        )
+          return;
         // Inside <Trans> a string in braces is extracted as literal text.
         if (hasAncestorTrans(node)) return;
         for (const leaf of stringLeaves(node.expression as EstreeNode)) {
-          if (untranslated(leaf)) context.report({ node: leaf, messageId: "bareExpression" });
+          if (untranslated(leaf))
+            context.report({ node: leaf, messageId: "bareExpression" });
         }
       },
       JSXAttribute(node) {
@@ -278,7 +322,7 @@ const plugin = {
 plugin.configs.recommended = {
   name: "glotforge/recommended",
   files: ["**/*.{jsx,tsx}"],
-  plugins: { "glotforge": plugin },
+  plugins: { glotforge: plugin },
   rules: {
     "glotforge/no-bare-text": "error",
     "glotforge/no-block-in-trans": "error",

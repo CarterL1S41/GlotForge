@@ -1,0 +1,75 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "ja-JP/dar1fx19k3-male-0.mp3",
+            "text": "こんにちは、GlotForgeです。",
+            "durationMs": 2136,
+            "words": [
+              {
+                "text": "こんにちは、",
+                "startMs": 240,
+                "endMs": 840
+              },
+              {
+                "text": "GlotForge",
+                "startMs": 1320,
+                "endMs": 1600
+              },
+              {
+                "text": "です。",
+                "startMs": 1600,
+                "endMs": 1960
+              }
+            ]
+          }
+        ]
+      },
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "ja-JP/dar1fx19k3-female-0.mp3",
+            "text": "こんにちは、GlotForgeです。",
+            "durationMs": 2256,
+            "words": [
+              {
+                "text": "こんにちは、",
+                "startMs": 200,
+                "endMs": 840
+              },
+              {
+                "text": "GlotForge",
+                "startMs": 1360,
+                "endMs": 1680
+              },
+              {
+                "text": "です。",
+                "startMs": 1680,
+                "endMs": 2160
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

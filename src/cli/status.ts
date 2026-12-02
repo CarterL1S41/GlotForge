@@ -32,7 +32,10 @@ export interface StatusSummary {
   voice: VoiceStatus[];
 }
 
-export function computeStatus(config: ResolvedConfig, cwd: string): StatusSummary {
+export function computeStatus(
+  config: ResolvedConfig,
+  cwd: string,
+): StatusSummary {
   const manifest = readManifest(config, cwd);
   const hashes = Object.keys(manifest);
   const displayNames = safeDisplayNames();
@@ -44,30 +47,45 @@ export function computeStatus(config: ResolvedConfig, cwd: string): StatusSummar
       language: displayNames?.of(locale) ?? locale,
       translated,
       missing: hashes.length - translated,
-      percent: hashes.length ? Math.round((translated / hashes.length) * 100) : 100,
+      percent: hashes.length
+        ? Math.round((translated / hashes.length) * 100)
+        : 100,
     };
   });
-  const voicedHashes = hashes.filter((hash) => manifest[hash].voice !== undefined);
+  const voicedHashes = hashes.filter(
+    (hash) => manifest[hash].voice !== undefined,
+  );
   const voice = voicedLocales(config).flatMap((locale) => {
     const voiceManifest = readVoiceManifest(config, cwd, locale);
-    return Object.entries(config.voice.voices[locale]).map(([variant, voiceName]) => {
-      const generated = voicedHashes.filter((hash) => voiceManifest.entries[hash]?.[variant]).length;
-      const wordTimed = voicedHashes.filter((hash) => {
-        const entry = voiceManifest.entries[hash]?.[variant];
-        return entry !== undefined && entry.timing !== "sentence";
-      }).length;
-      return {
-        locale,
-        variant,
-        language: displayNames?.of(locale) ?? locale,
-        voice: voiceName.model ? `${voiceName.voice} (${voiceName.model})` : voiceName.voice,
-        generated,
-        wordTimed,
-        missing: voicedHashes.length - generated,
-      };
-    });
+    return Object.entries(config.voice.voices[locale]).map(
+      ([variant, voiceName]) => {
+        const generated = voicedHashes.filter(
+          (hash) => voiceManifest.entries[hash]?.[variant],
+        ).length;
+        const wordTimed = voicedHashes.filter((hash) => {
+          const entry = voiceManifest.entries[hash]?.[variant];
+          return entry !== undefined && entry.timing !== "sentence";
+        }).length;
+        return {
+          locale,
+          variant,
+          language: displayNames?.of(locale) ?? locale,
+          voice: voiceName.model
+            ? `${voiceName.voice} (${voiceName.model})`
+            : voiceName.voice,
+          generated,
+          wordTimed,
+          missing: voicedHashes.length - generated,
+        };
+      },
+    );
   });
-  return { totalMessages: hashes.length, locales, voicedMessages: voicedHashes.length, voice };
+  return {
+    totalMessages: hashes.length,
+    locales,
+    voicedMessages: voicedHashes.length,
+    voice,
+  };
 }
 
 export function languageLabel(locale: string): string {
@@ -114,18 +132,23 @@ export function printStatus(summary: StatusSummary): void {
   if (summary.voicedMessages > 0 || summary.voice.length > 0) {
     console.log(`${summary.voicedMessages} voiced messages\n`);
     if (!summary.voice.length) {
-      console.log("  no voices configured — add voice.voices to i18n.config.json\n");
+      console.log(
+        "  no voices configured — add voice.voices to i18n.config.json\n",
+      );
       return;
     }
     const label = (s: VoiceStatus) =>
-      s.variant === DEFAULT_VOICE_VARIANT ? s.locale : `${s.locale} / ${s.variant}`;
+      s.variant === DEFAULT_VOICE_VARIANT
+        ? s.locale
+        : `${s.locale} / ${s.variant}`;
     const width = Math.max(...summary.voice.map((s) => label(s).length), 6);
     for (const status of summary.voice) {
       const percent = summary.voicedMessages
         ? Math.round((status.generated / summary.voicedMessages) * 100)
         : 100;
       const bar =
-        "█".repeat(Math.round(percent / 5)) + "░".repeat(20 - Math.round(percent / 5));
+        "█".repeat(Math.round(percent / 5)) +
+        "░".repeat(20 - Math.round(percent / 5));
       console.log(
         `  ${label(status).padEnd(width)}  ${bar} ${String(percent).padStart(3)}%  ` +
           `${status.generated}/${summary.voicedMessages} voiced` +

@@ -39,7 +39,9 @@ function resolveTitles(raw: unknown): string[] {
   if (raw === false) return [];
   const clean = (list: unknown, setting: string): string[] => {
     if (!Array.isArray(list)) {
-      throw new Error(`${CONFIG_FILE}: ${setting} must be a list of titles, such as ["Dr", "Lic"].`);
+      throw new Error(
+        `${CONFIG_FILE}: ${setting} must be a list of titles, such as ["Dr", "Lic"].`,
+      );
     }
     return list.map((title) => {
       const normalized = typeof title === "string" ? normalizeTitle(title) : "";
@@ -55,7 +57,9 @@ function resolveTitles(raw: unknown): string[] {
     return [...new Set([...SENTENCE_TITLES, ...clean(raw, "voice.titles")])];
   }
   if (raw !== null && typeof raw === "object" && "only" in raw) {
-    return [...new Set(clean((raw as { only: unknown }).only, "voice.titles.only"))];
+    return [
+      ...new Set(clean((raw as { only: unknown }).only, "voice.titles.only")),
+    ];
   }
   throw new Error(
     `${CONFIG_FILE}: voice.titles must be a list of titles, { "only": [...] }, or false.`,
@@ -73,7 +77,9 @@ export function loadConfig(cwd: string): ResolvedConfig {
   try {
     raw = JSON.parse(fs.readFileSync(file, "utf8")) as I18nConfig;
   } catch (err) {
-    throw new Error(`${CONFIG_FILE} is not valid JSON: ${(err as Error).message}`);
+    throw new Error(
+      `${CONFIG_FILE} is not valid JSON: ${(err as Error).message}`,
+    );
   }
   if (!Array.isArray(raw.locales) || raw.locales.length === 0) {
     throw new Error(`${CONFIG_FILE} must declare a non-empty "locales" array.`);
@@ -108,7 +114,9 @@ function resolveVoice(
 ): ResolvedConfig["voice"] {
   const format = raw.format ?? "MP3";
   if (format !== "MP3" && format !== "LINEAR16") {
-    throw new Error(`${CONFIG_FILE}: voice.format must be "MP3" or "LINEAR16".`);
+    throw new Error(
+      `${CONFIG_FILE}: voice.format must be "MP3" or "LINEAR16".`,
+    );
   }
   const wordTiming = raw.wordTiming ?? "auto";
   if (!["auto", "marks", "align", "none"].includes(wordTiming)) {
@@ -118,7 +126,9 @@ function resolveVoice(
   }
   const clips = raw.clips ?? "sentence";
   if (clips !== "sentence" && clips !== "message") {
-    throw new Error(`${CONFIG_FILE}: voice.clips must be "sentence" or "message".`);
+    throw new Error(
+      `${CONFIG_FILE}: voice.clips must be "sentence" or "message".`,
+    );
   }
   const speakingRate = raw.speakingRate ?? 1;
   if (
@@ -126,31 +136,45 @@ function resolveVoice(
     speakingRate < 0.25 ||
     speakingRate > 2
   ) {
-    throw new Error(`${CONFIG_FILE}: voice.speakingRate must be between 0.25 and 2.`);
+    throw new Error(
+      `${CONFIG_FILE}: voice.speakingRate must be between 0.25 and 2.`,
+    );
   }
   const model = typeof raw.model === "string" ? raw.model.trim() : "";
   if (raw.api !== undefined && !VOICE_APIS.includes(raw.api)) {
-    throw new Error(`${CONFIG_FILE}: voice.api must be "text-to-speech" or "generate-content".`);
+    throw new Error(
+      `${CONFIG_FILE}: voice.api must be "text-to-speech" or "generate-content".`,
+    );
   }
   const style = typeof raw.style === "string" ? raw.style.trim() : "";
   const styles: Record<string, string> = {};
   for (const [locale, value] of Object.entries(raw.styles ?? {})) {
     if (typeof value !== "string") {
-      throw new Error(`${CONFIG_FILE}: voice.styles.${locale} must be a string.`);
+      throw new Error(
+        `${CONFIG_FILE}: voice.styles.${locale} must be a string.`,
+      );
     }
     styles[locale] = value.trim();
   }
   const mp3Bitrate = raw.mp3Bitrate ?? 64;
   if (!MP3_BITRATES.includes(mp3Bitrate)) {
-    throw new Error(`${CONFIG_FILE}: voice.mp3Bitrate must be one of ${MP3_BITRATES.join(", ")}.`);
+    throw new Error(
+      `${CONFIG_FILE}: voice.mp3Bitrate must be one of ${MP3_BITRATES.join(", ")}.`,
+    );
   }
   const audioTokensPerSecond = raw.audioTokensPerSecond ?? 25;
   if (typeof audioTokensPerSecond !== "number" || audioTokensPerSecond <= 0) {
-    throw new Error(`${CONFIG_FILE}: voice.audioTokensPerSecond must be a positive number.`);
+    throw new Error(
+      `${CONFIG_FILE}: voice.audioTokensPerSecond must be a positive number.`,
+    );
   }
   const tokenPricing: Record<string, VoiceTokenPrice> = {};
   for (const [fragment, price] of Object.entries(raw.tokenPricing ?? {})) {
-    if (!price || typeof price.input !== "number" || typeof price.output !== "number") {
+    if (
+      !price ||
+      typeof price.input !== "number" ||
+      typeof price.output !== "number"
+    ) {
       throw new Error(
         `${CONFIG_FILE}: voice.tokenPricing.${fragment} needs numeric "input" and "output" prices (USD per million tokens).`,
       );
@@ -163,32 +187,56 @@ function resolveVoice(
     const type = (raw.storage as { type?: string }).type;
     if (type === "gcs") {
       const gcs = raw.storage as Extract<VoiceStorage, { type: "gcs" }>;
-      const bucket = typeof gcs.bucket === "string" ? gcs.bucket.trim().replace(/^gs:\/\//, "").replace(/\/+$/, "") : "";
+      const bucket =
+        typeof gcs.bucket === "string"
+          ? gcs.bucket
+              .trim()
+              .replace(/^gs:\/\//, "")
+              .replace(/\/+$/, "")
+          : "";
       if (!bucket || bucket.includes("/")) {
-        throw new Error(`${CONFIG_FILE}: voice.storage.bucket must be a bucket name, such as "my-audio".`);
+        throw new Error(
+          `${CONFIG_FILE}: voice.storage.bucket must be a bucket name, such as "my-audio".`,
+        );
       }
       storage = {
         type: "gcs",
         bucket,
         prefix: (gcs.prefix ?? "").trim().replace(/^\/+|\/+$/g, ""),
-        cacheControl: (gcs.cacheControl ?? "").trim() || "private, max-age=31536000, immutable",
+        cacheControl:
+          (gcs.cacheControl ?? "").trim() ||
+          "private, max-age=31536000, immutable",
       };
     } else if (type !== "local") {
-      throw new Error(`${CONFIG_FILE}: voice.storage.type must be "local" or "gcs".`);
+      throw new Error(
+        `${CONFIG_FILE}: voice.storage.type must be "local" or "gcs".`,
+      );
     }
   }
-  if (raw.fileNames !== undefined && raw.fileNames !== "stable" && raw.fileNames !== "fingerprint") {
-    throw new Error(`${CONFIG_FILE}: voice.fileNames must be "stable" or "fingerprint".`);
+  if (
+    raw.fileNames !== undefined &&
+    raw.fileNames !== "stable" &&
+    raw.fileNames !== "fingerprint"
+  ) {
+    throw new Error(
+      `${CONFIG_FILE}: voice.fileNames must be "stable" or "fingerprint".`,
+    );
   }
 
   // A variant is a voice name, or an object when it needs its own model,
   // style or API. Defaults flow: variant, then the locale's style, then the
   // voice-wide settings.
-  const resolveOne = (locale: string, name: string, value: unknown): ResolvedVoice => {
+  const resolveOne = (
+    locale: string,
+    name: string,
+    value: unknown,
+  ): ResolvedVoice => {
     const spec: VoiceSpec | null =
       typeof value === "string"
         ? { voice: value }
-        : value && typeof value === "object" && typeof (value as VoiceSpec).voice === "string"
+        : value &&
+            typeof value === "object" &&
+            typeof (value as VoiceSpec).voice === "string"
           ? (value as VoiceSpec)
           : null;
     if (!spec || !spec.voice.trim()) {
@@ -202,7 +250,8 @@ function resolveVoice(
       );
     }
     const ownModel = typeof spec.model === "string" ? spec.model.trim() : model;
-    const api: VoiceApi = spec.api ?? raw.api ?? (ownModel ? "generate-content" : "text-to-speech");
+    const api: VoiceApi =
+      spec.api ?? raw.api ?? (ownModel ? "generate-content" : "text-to-speech");
     if (api === "generate-content" && !ownModel) {
       throw new Error(
         `${CONFIG_FILE}: voice variant "${name}" for ${locale} uses the "generate-content" API, which needs a model — set voice.model or the variant's "model".`,
@@ -213,7 +262,10 @@ function resolveVoice(
       model: ownModel,
       // Voice families take no direction, so a style only travels with a model.
       style: ownModel
-        ? (typeof spec.style === "string" ? spec.style : (styles[locale] ?? style)).trim()
+        ? (typeof spec.style === "string"
+            ? spec.style
+            : (styles[locale] ?? style)
+          ).trim()
         : "",
       api,
     };
@@ -222,7 +274,14 @@ function resolveVoice(
   const voices: Record<string, Record<string, ResolvedVoice>> = {};
   for (const [locale, value] of Object.entries(raw.voices ?? {})) {
     if (typeof value === "string") {
-      if (value.trim()) voices[locale] = { [DEFAULT_VOICE_VARIANT]: resolveOne(locale, DEFAULT_VOICE_VARIANT, value) };
+      if (value.trim())
+        voices[locale] = {
+          [DEFAULT_VOICE_VARIANT]: resolveOne(
+            locale,
+            DEFAULT_VOICE_VARIANT,
+            value,
+          ),
+        };
       continue;
     }
     const variants: Record<string, ResolvedVoice> = {};
@@ -243,12 +302,16 @@ function resolveVoice(
     style,
     styles,
     location: (raw.location ?? "global").trim() || "global",
-    endpoint: (raw.endpoint ?? "").trim().replace(/^https?:\/\//, "").replace(/\/+$/, ""),
+    endpoint: (raw.endpoint ?? "")
+      .trim()
+      .replace(/^https?:\/\//, "")
+      .replace(/\/+$/, ""),
     mp3Bitrate,
     tokenPricing,
     audioTokensPerSecond,
     storage,
-    fileNames: raw.fileNames ?? (storage.type === "gcs" ? "fingerprint" : "stable"),
+    fileNames:
+      raw.fileNames ?? (storage.type === "gcs" ? "fingerprint" : "stable"),
     project: raw.project ?? "",
     credentialsEnv: raw.credentialsEnv ?? "GOOGLE_APPLICATION_CREDENTIALS",
     apiKeyEnv: raw.apiKeyEnv ?? "GOOGLE_TTS_KEY",

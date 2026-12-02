@@ -7,7 +7,13 @@
  * re-serializes. See README for setup.
  */
 
-export { I18nProvider, useI18n, useI18nOptional, useT, useFormat } from "./runtime/context";
+export {
+  I18nProvider,
+  useI18n,
+  useI18nOptional,
+  useT,
+  useFormat,
+} from "./runtime/context";
 export type { I18nProviderProps, I18nContextValue } from "./runtime/context";
 export { Trans, Plural } from "./runtime/trans";
 export type { TransProps, PluralProps } from "./runtime/trans";

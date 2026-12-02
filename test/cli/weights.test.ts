@@ -15,7 +15,11 @@ import {
   tokensPerChar,
   type WeightTable,
 } from "../../src/cli/weights";
-import { LANGUAGE_WEIGHTS, TOKENIZERS, TOKENIZER_MODELS } from "../../src/cli/weights-data";
+import {
+  LANGUAGE_WEIGHTS,
+  TOKENIZERS,
+  TOKENIZER_MODELS,
+} from "../../src/cli/weights-data";
 import type { Manifest, ResolvedConfig } from "../../src/shared/types";
 
 /**
@@ -89,22 +93,36 @@ describe("matching a locale to a FLORES-200 language", () => {
   });
 
   it("covers every language in the shipped table, and no other", () => {
-    expect([...MATCHED_FLORES_CODES].sort()).toEqual(Object.keys(LANGUAGE_WEIGHTS).sort());
+    expect([...MATCHED_FLORES_CODES].sort()).toEqual(
+      Object.keys(LANGUAGE_WEIGHTS).sort(),
+    );
   });
 });
 
 describe("choosing a tokenizer", () => {
   it("uses the one a weights file lists the model under", () => {
-    expect(chooseTokenizer("claude-sonnet-5", "anthropic", undefined)).toBe("claude-opus-5-5");
-    expect(chooseTokenizer("claude-opus-5-5", "anthropic", undefined)).toBe("claude-opus-5-5");
-    expect(chooseTokenizer("claude-haiku-4-5", "anthropic", undefined)).toBe("claude-haiku-4-5");
+    expect(chooseTokenizer("claude-sonnet-5", "anthropic", undefined)).toBe(
+      "claude-opus-5-5",
+    );
+    expect(chooseTokenizer("claude-opus-5-5", "anthropic", undefined)).toBe(
+      "claude-opus-5-5",
+    );
+    expect(chooseTokenizer("claude-haiku-4-5", "anthropic", undefined)).toBe(
+      "claude-haiku-4-5",
+    );
     // Whichever provider entry the model is reached through.
-    expect(chooseTokenizer("gemini-3.8-flash", "other", undefined)).toBe("gemini-3.8-flash");
+    expect(chooseTokenizer("gemini-3.8-flash", "other", undefined)).toBe(
+      "gemini-3.8-flash",
+    );
   });
 
   it("gives an unlisted model its family's tokenizer", () => {
-    expect(chooseTokenizer("claude-test-next", "anthropic", undefined)).toBe(CLAUDE_TOKENIZER);
-    expect(chooseTokenizer("gpt-test", "openai", undefined)).toBe(OPENAI_TOKENIZER);
+    expect(chooseTokenizer("claude-test-next", "anthropic", undefined)).toBe(
+      CLAUDE_TOKENIZER,
+    );
+    expect(chooseTokenizer("gpt-test", "openai", undefined)).toBe(
+      OPENAI_TOKENIZER,
+    );
   });
 
   it("averages the measured tokenizers for anything else", () => {
@@ -112,13 +130,18 @@ describe("choosing a tokenizer", () => {
   });
 
   it("lets the config name one, over everything else", () => {
-    expect(chooseTokenizer("qwen-test", "other", "o200k_base")).toBe("o200k_base");
-    expect(chooseTokenizer("claude-opus-5-5", "anthropic", "o200k_base")).toBe("o200k_base");
+    expect(chooseTokenizer("qwen-test", "other", "o200k_base")).toBe(
+      "o200k_base",
+    );
+    expect(chooseTokenizer("claude-opus-5-5", "anthropic", "o200k_base")).toBe(
+      "o200k_base",
+    );
   });
 
   it("refuses a tokenizer that was never measured, and lists the ones that were", () => {
     expect(() => chooseTokenizer("qwen-test", "other", "made-up")).toThrow(
-      'tokenizer "made-up" has not been measured. Use one of: ' + TOKENIZERS.join(", "),
+      'tokenizer "made-up" has not been measured. Use one of: ' +
+        TOKENIZERS.join(", "),
     );
   });
 
@@ -138,15 +161,24 @@ describe("which family a provider belongs to", () => {
   });
 
   it("goes by where the requests are sent, not by the name", () => {
-    expect(providerFamily("openai", config({ openai: { baseUrl: "http://localhost:1234/v1" } }))).toBe(
-      "other",
-    );
     expect(
-      providerFamily("mine", config({ mine: { baseUrl: "https://api.openai.com/v1" } })),
+      providerFamily(
+        "openai",
+        config({ openai: { baseUrl: "http://localhost:1234/v1" } }),
+      ),
+    ).toBe("other");
+    expect(
+      providerFamily(
+        "mine",
+        config({ mine: { baseUrl: "https://api.openai.com/v1" } }),
+      ),
     ).toBe("openai");
-    expect(providerFamily("ollama", config({ ollama: { baseUrl: "http://localhost:11434/v1" } }))).toBe(
-      "other",
-    );
+    expect(
+      providerFamily(
+        "ollama",
+        config({ ollama: { baseUrl: "http://localhost:11434/v1" } }),
+      ),
+    ).toBe("other");
   });
 });
 
@@ -194,7 +226,10 @@ describe("the weight of a language pair", () => {
   describe("with the project's own translations", () => {
     it("counts the project equally once it has translated the parity amount", () => {
       // The project's translations run the same length as its source.
-      const sample = { sourceChars: PROJECT_PARITY_CHARS, targetChars: PROJECT_PARITY_CHARS };
+      const sample = {
+        sourceChars: PROJECT_PARITY_CHARS,
+        targetChars: PROJECT_PARITY_CHARS,
+      };
       const weight = languageWeight("en-US", "es-ES", "tok-a", sample, TABLE);
       expect(weight?.projectShare).toBeCloseTo(0.5, 10);
       // Halfway between the table's 1.2 and the project's 1.0.
@@ -202,24 +237,45 @@ describe("the weight of a language pair", () => {
     });
 
     it("leans on the table while the project is small, and on the project once it is large", () => {
-      const small = languageWeight("en-US", "es-ES", "tok-a", { sourceChars: 50, targetChars: 100 }, TABLE);
-      expect(small?.projectShare).toBeCloseTo(50 / (PROJECT_PARITY_CHARS + 50), 10);
+      const small = languageWeight(
+        "en-US",
+        "es-ES",
+        "tok-a",
+        { sourceChars: 50, targetChars: 100 },
+        TABLE,
+      );
+      expect(small?.projectShare).toBeCloseTo(
+        50 / (PROJECT_PARITY_CHARS + 50),
+        10,
+      );
       expect(small?.tokensPerSourceChar).toBeCloseTo(0.6, 1);
 
       const large = languageWeight(
         "en-US",
         "es-ES",
         "tok-a",
-        { sourceChars: PROJECT_PARITY_CHARS * 9, targetChars: PROJECT_PARITY_CHARS * 18 },
+        {
+          sourceChars: PROJECT_PARITY_CHARS * 9,
+          targetChars: PROJECT_PARITY_CHARS * 18,
+        },
         TABLE,
       );
       expect(large?.projectShare).toBeCloseTo(0.9, 10);
       // Nine parts the project's 2.0, one part the table's 1.2.
-      expect(large?.tokensPerSourceChar).toBeCloseTo((0.9 * 2 + 0.1 * 1.2) * 0.5, 10);
+      expect(large?.tokensPerSourceChar).toBeCloseTo(
+        (0.9 * 2 + 0.1 * 1.2) * 0.5,
+        10,
+      );
     });
 
     it("ignores a project that has translated nothing", () => {
-      const weight = languageWeight("en-US", "es-ES", "tok-a", { sourceChars: 0, targetChars: 0 }, TABLE);
+      const weight = languageWeight(
+        "en-US",
+        "es-ES",
+        "tok-a",
+        { sourceChars: 0, targetChars: 0 },
+        TABLE,
+      );
       expect(weight?.projectShare).toBe(0);
       expect(weight?.tokensPerSourceChar).toBeCloseTo(0.6, 10);
     });
@@ -241,11 +297,16 @@ describe("sampling a project", () => {
       b: { message: "Hello {name}", origins: [] },
       c: { message: "Cancel", origins: [] },
     };
-    expect(sampleProject(manifest, { a: "Guardar", c: "", gone: "Sobra" })).toEqual({
+    expect(
+      sampleProject(manifest, { a: "Guardar", c: "", gone: "Sobra" }),
+    ).toEqual({
       sourceChars: 4,
       targetChars: 7,
     });
-    expect(sampleProject(manifest, {})).toEqual({ sourceChars: 0, targetChars: 0 });
+    expect(sampleProject(manifest, {})).toEqual({
+      sourceChars: 0,
+      targetChars: 0,
+    });
   });
 });
 
@@ -260,19 +321,25 @@ describe("the shipped table", () => {
   });
 
   it("weighs the languages the way they were measured", () => {
-    const claude = (target: string) => languageWeight("en-US", target, CLAUDE_TOKENIZER)!.factor;
+    const claude = (target: string) =>
+      languageWeight("en-US", target, CLAUDE_TOKENIZER)!.factor;
     // The same text is more tokens in each of these than in English.
     expect(claude("es-ES")).toBeGreaterThan(1.2);
     expect(claude("am-ET")).toBeGreaterThan(claude("es-ES"));
     // Chinese is far fewer characters and still not fewer tokens.
-    expect(LANGUAGE_WEIGHTS.zho_Hans[0]).toBeLessThan(LANGUAGE_WEIGHTS.eng_Latn[0] / 2);
+    expect(LANGUAGE_WEIGHTS.zho_Hans[0]).toBeLessThan(
+      LANGUAGE_WEIGHTS.eng_Latn[0] / 2,
+    );
     expect(claude("zh-CN")).toBeGreaterThan(1);
   });
 
   it("matches the weights files it was generated from", () => {
     const dir = path.join(process.cwd(), "benchmarks", "weights");
-    const read = (name: string) => JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
-    const lengths = read("lengths.json") as { languages: Record<string, { chars: number }> };
+    const read = (name: string) =>
+      JSON.parse(fs.readFileSync(path.join(dir, name), "utf8"));
+    const lengths = read("lengths.json") as {
+      languages: Record<string, { chars: number }>;
+    };
     const files = fs
       .readdirSync(dir)
       .filter((name) => name.endsWith(".json") && name !== "lengths.json")
@@ -284,8 +351,11 @@ describe("the shipped table", () => {
     }[];
 
     expect(files.map((file) => file.tokenizer)).toEqual([...TOKENIZERS]);
-    for (const file of files) expect(TOKENIZER_MODELS[file.tokenizer]).toEqual(file.models);
-    expect(Object.keys(LANGUAGE_WEIGHTS).sort()).toEqual(Object.keys(lengths.languages).sort());
+    for (const file of files)
+      expect(TOKENIZER_MODELS[file.tokenizer]).toEqual(file.models);
+    expect(Object.keys(LANGUAGE_WEIGHTS).sort()).toEqual(
+      Object.keys(lengths.languages).sort(),
+    );
     for (const [code, row] of Object.entries(LANGUAGE_WEIGHTS)) {
       const expected = [
         lengths.languages[code].chars,

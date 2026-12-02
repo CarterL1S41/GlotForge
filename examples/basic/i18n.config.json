@@ -1,0 +1,46 @@
+{
+  "locales": [
+    "es-ES",
+    "fr-FR",
+    "de-DE",
+    "pt-BR",
+    "ja-JP",
+    "ko-KR",
+    "zh-CN",
+    "ar-SA",
+    "hi-IN",
+    "sw-KE"
+  ],
+  "sourceLocale": "en-US",
+  "include": ["src/**/*.{ts,tsx}"],
+  "exclude": [],
+  "catalogDir": "i18n",
+  "translation": {
+    "model": "claude-opus-5-5",
+    "batchSize": 20,
+    "appContext": "Acme Dashboard — internal finance tooling. Formal but plain register.",
+    "glossary": {
+      "book": "to record a transaction, never a publication",
+      "Acme": "keep untranslated (product name)",
+      "GlotForge": "keep untranslated (product name)"
+    }
+  },
+  "voice": {
+    "model": "gemini-3.8-flash-tts",
+    "clips": "message",
+    "audioDir": "audio",
+    "voices": {
+      "en-US": { "male": "Algenib", "female": "Despina" },
+      "es-ES": { "male": "Algenib", "female": "Despina" },
+      "fr-FR": { "male": "Algenib", "female": "Despina" },
+      "de-DE": { "male": "Algenib", "female": "Despina" },
+      "pt-BR": { "male": "Algenib", "female": "Despina" },
+      "ja-JP": { "male": "Algenib", "female": "Despina" },
+      "ko-KR": { "male": "Algenib", "female": "Despina" },
+      "zh-CN": { "male": "Algenib", "female": "Despina" },
+      "ar-SA": { "male": "Algenib", "female": "Despina" },
+      "hi-IN": { "male": "Algenib", "female": "Despina" },
+      "sw-KE": { "male": "Algenib", "female": "Despina" }
+    }
+  }
+}

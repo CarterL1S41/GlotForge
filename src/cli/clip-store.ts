@@ -2,7 +2,12 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import type { ResolvedConfig } from "../shared/types";
-import { authorizedFetch, googleError, resolveCredentials, type Credentials } from "./google";
+import {
+  authorizedFetch,
+  googleError,
+  resolveCredentials,
+  type Credentials,
+} from "./google";
 import { audioDir } from "./voice-catalog";
 
 /**
@@ -93,20 +98,28 @@ function bucketStore(
     return creds;
   };
   const bucket = encodeURIComponent(storage.bucket);
-  const objectName = (file: string) => (storage.prefix ? `${storage.prefix}/${file}` : file);
-  const objectUrl = (file: string) => `${GCS_API}/b/${bucket}/o/${encodeURIComponent(objectName(file))}`;
+  const objectName = (file: string) =>
+    storage.prefix ? `${storage.prefix}/${file}` : file;
+  const objectUrl = (file: string) =>
+    `${GCS_API}/b/${bucket}/o/${encodeURIComponent(objectName(file))}`;
 
   return {
     kind: "gcs",
     label: `gs://${storage.bucket}${storage.prefix ? `/${storage.prefix}` : ""}`,
     async has(file) {
-      const res = await authorizedFetch(credentials(), `${objectUrl(file)}?fields=name`);
+      const res = await authorizedFetch(
+        credentials(),
+        `${objectUrl(file)}?fields=name`,
+      );
       if (res.status === 404) return false;
       if (!res.ok) throw await googleError(res);
       return true;
     },
     async read(file) {
-      const res = await authorizedFetch(credentials(), `${objectUrl(file)}?alt=media`);
+      const res = await authorizedFetch(
+        credentials(),
+        `${objectUrl(file)}?alt=media`,
+      );
       if (!res.ok) throw await googleError(res);
       return Buffer.from(await res.arrayBuffer());
     },
@@ -128,16 +141,24 @@ function bucketStore(
         bytes,
         Buffer.from(`\r\n--${boundary}--\r\n`, "utf8"),
       ]);
-      const res = await authorizedFetch(credentials(), `${GCS_UPLOAD}/b/${bucket}/o?uploadType=multipart`, {
-        method: "POST",
-        headers: { "Content-Type": `multipart/related; boundary=${boundary}` },
-        body,
-      });
+      const res = await authorizedFetch(
+        credentials(),
+        `${GCS_UPLOAD}/b/${bucket}/o?uploadType=multipart`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": `multipart/related; boundary=${boundary}`,
+          },
+          body,
+        },
+      );
       if (!res.ok) throw await googleError(res);
     },
     async remove(files) {
       for (const file of files) {
-        const res = await authorizedFetch(credentials(), objectUrl(file), { method: "DELETE" });
+        const res = await authorizedFetch(credentials(), objectUrl(file), {
+          method: "DELETE",
+        });
         if (!res.ok && res.status !== 404) throw await googleError(res);
       }
     },
@@ -152,10 +173,17 @@ function bucketStore(
           (pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : "");
         const res = await authorizedFetch(credentials(), url);
         if (!res.ok) throw await googleError(res);
-        const data = (await res.json()) as { items?: { name: string }[]; nextPageToken?: string };
+        const data = (await res.json()) as {
+          items?: { name: string }[];
+          nextPageToken?: string;
+        };
         for (const item of data.items ?? []) {
           // Back to the catalog's path: without the bucket prefix.
-          files.push(storage.prefix ? item.name.slice(storage.prefix.length + 1) : item.name);
+          files.push(
+            storage.prefix
+              ? item.name.slice(storage.prefix.length + 1)
+              : item.name,
+          );
         }
         pageToken = data.nextPageToken ?? "";
       } while (pageToken);
@@ -166,5 +194,7 @@ function bucketStore(
 
 export function openClipStore(config: ResolvedConfig, cwd: string): ClipStore {
   const storage = config.voice.storage;
-  return storage.type === "gcs" ? bucketStore(config, storage) : localStore(config, cwd);
+  return storage.type === "gcs"
+    ? bucketStore(config, storage)
+    : localStore(config, cwd);
 }

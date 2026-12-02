@@ -125,7 +125,10 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
       const expr = init.expression;
       if (expr.kind === ts.SyntaxKind.TrueKeyword) return true;
       if (expr.kind === ts.SyntaxKind.FalseKeyword) return undefined;
-      if (ts.isStringLiteral(expr) || ts.isNoSubstitutionTemplateLiteral(expr)) {
+      if (
+        ts.isStringLiteral(expr) ||
+        ts.isNoSubstitutionTemplateLiteral(expr)
+      ) {
         return expr.text.trim() || null;
       }
     }
@@ -148,7 +151,10 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
       const init = prop.initializer;
       if (init.kind === ts.SyntaxKind.TrueKeyword) return true;
       if (init.kind === ts.SyntaxKind.FalseKeyword) return undefined;
-      if (ts.isStringLiteral(init) || ts.isNoSubstitutionTemplateLiteral(init)) {
+      if (
+        ts.isStringLiteral(init) ||
+        ts.isNoSubstitutionTemplateLiteral(init)
+      ) {
         return init.text.trim() || null;
       }
       return null;
@@ -161,9 +167,7 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
 
   // ---- attribute helpers -------------------------------------------------
 
-  const attributeStringValue = (
-    attr: ts.JsxAttribute,
-  ): string | undefined => {
+  const attributeStringValue = (attr: ts.JsxAttribute): string | undefined => {
     const init = attr.initializer;
     if (!init) return undefined;
     // Bare string attributes are JSX text — entities decode like the
@@ -327,9 +331,7 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
 
   // ---- <Plural> ----------------------------------------------------------
 
-  const processPlural = (
-    node: ts.JsxElement | ts.JsxSelfClosingElement,
-  ) => {
+  const processPlural = (node: ts.JsxElement | ts.JsxSelfClosingElement) => {
     const opening = ts.isJsxElement(node) ? node.openingElement : node;
     const attrs = opening.attributes;
     const contextAttr = findAttribute(attrs, "context");
@@ -422,7 +424,9 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
   const T_FUNCTIONS = new Set(["t", "msg"]);
 
   /** t`Welcome ${user.firstName}` -> t({ id, message, values }) — same for msg. */
-  const processTaggedTemplate = (node: ts.TaggedTemplateExpression): boolean => {
+  const processTaggedTemplate = (
+    node: ts.TaggedTemplateExpression,
+  ): boolean => {
     if (!ts.isIdentifier(node.tag) || !T_FUNCTIONS.has(node.tag.text)) {
       return false;
     }
@@ -486,7 +490,13 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
         return true;
       }
       if (hasObjectProperty(first, "id")) {
-        record(node, message, context, objectPropertyString(first, "id"), voice);
+        record(
+          node,
+          message,
+          context,
+          objectPropertyString(first, "id"),
+          voice,
+        );
         return true;
       }
       const hash = record(node, message, context, undefined, voice);
@@ -499,7 +509,10 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
       return true;
     }
 
-    if (ts.isStringLiteral(first) || ts.isNoSubstitutionTemplateLiteral(first)) {
+    if (
+      ts.isStringLiteral(first) ||
+      ts.isNoSubstitutionTemplateLiteral(first)
+    ) {
       const message = escapeText(first.text);
       if (!message.trim()) return false;
       let context: string | undefined;
@@ -591,7 +604,9 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
   if (edits.length) {
     // Drop any edit nested inside another replaced range, then apply
     // back-to-front so positions stay valid.
-    const sorted = [...edits].sort((a, b) => a.start - b.start || a.end - b.end);
+    const sorted = [...edits].sort(
+      (a, b) => a.start - b.start || a.end - b.end,
+    );
     const kept: Edit[] = [];
     let coveredUntil = -1;
     for (const edit of sorted) {
@@ -600,7 +615,8 @@ export function analyzeSource(source: string, filePath: string): AnalyzeResult {
       coveredUntil = Math.max(coveredUntil, edit.end);
     }
     for (const edit of kept.reverse()) {
-      code = code.slice(0, edit.start) + edit.replacement + code.slice(edit.end);
+      code =
+        code.slice(0, edit.start) + edit.replacement + code.slice(edit.end);
     }
   }
 

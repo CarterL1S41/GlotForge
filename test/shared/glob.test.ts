@@ -28,7 +28,9 @@ describe("globToRegExp", () => {
 
   it("lets a trailing ** match everything below a folder", () => {
     expect(matches("src/app/audits/**", "src/app/audits/page.tsx")).toBe(true);
-    expect(matches("src/app/audits/**", "src/app/audits/a/b/page.tsx")).toBe(true);
+    expect(matches("src/app/audits/**", "src/app/audits/a/b/page.tsx")).toBe(
+      true,
+    );
     expect(matches("src/app/audits/**", "src/app/audit.tsx")).toBe(false);
     expect(matches("src/app/audits/**", "src/app/other/page.tsx")).toBe(false);
   });
@@ -62,7 +64,9 @@ describe("globToRegExp", () => {
   it("takes dots, brackets and parentheses literally", () => {
     expect(matches("a.b", "a.b")).toBe(true);
     expect(matches("a.b", "axb")).toBe(false);
-    expect(matches("src/app/[id]/page.tsx", "src/app/[id]/page.tsx")).toBe(true);
+    expect(matches("src/app/[id]/page.tsx", "src/app/[id]/page.tsx")).toBe(
+      true,
+    );
     expect(matches("src/app/[id]/page.tsx", "src/app/i/page.tsx")).toBe(false);
     expect(matches("src/(admin)/**", "src/(admin)/users/page.tsx")).toBe(true);
     expect(matches("src/(admin)/**", "src/admin/users/page.tsx")).toBe(false);

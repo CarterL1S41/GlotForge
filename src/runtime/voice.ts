@@ -81,7 +81,9 @@ export function resolveVoice(
   const available = manifest.variants.filter((name) => byVariant[name]);
   const wanted = options.variant;
   const resolvedVariant =
-    wanted && byVariant[wanted] ? wanted : (available[0] ?? Object.keys(byVariant)[0]);
+    wanted && byVariant[wanted]
+      ? wanted
+      : (available[0] ?? Object.keys(byVariant)[0]);
   if (!resolvedVariant) return null;
   const entry = byVariant[resolvedVariant];
   const base = options.audioBaseUrl ?? "/audio/i18n";
@@ -237,7 +239,10 @@ export interface VoicePlayerOptions {
  * the whole message, or null between words and for a clip without word
  * timing. What `useVoicePlayer` reports as `word`.
  */
-export function voiceWordAt(clip: ResolvedVoiceClip, clipMs: number): number | null {
+export function voiceWordAt(
+  clip: ResolvedVoiceClip,
+  clipMs: number,
+): number | null {
   const words = clip.words;
   if (!words || !words.length) return null;
   // Words are monotonic; the last one that has started is the active one,
@@ -273,7 +278,9 @@ export function useVoicePlayer(
   const volume = Math.max(0, options.volume ?? 1);
   const volumeRef = useRef(volume);
   volumeRef.current = volume;
-  const boostRef = useRef<{ context: AudioContext; gain: GainNode } | null>(null);
+  const boostRef = useRef<{ context: AudioContext; gain: GainNode } | null>(
+    null,
+  );
 
   const [status, setStatus] = useState<VoicePlayerStatus>("idle");
   const [clip, setClip] = useState<number | null>(null);
@@ -286,7 +293,8 @@ export function useVoicePlayer(
       audioRef.current = new window.Audio();
       audioRef.current.preload = "auto";
       // Must be set before the first clip is loaded to take effect.
-      if (crossOriginRef.current) audioRef.current.crossOrigin = crossOriginRef.current;
+      if (crossOriginRef.current)
+        audioRef.current.crossOrigin = crossOriginRef.current;
     }
     return audioRef.current;
   }, []);
@@ -301,10 +309,17 @@ export function useVoicePlayer(
     if (!el) return;
     const wanted = volumeRef.current;
     let boost = boostRef.current;
-    if (!boost && wanted > 1 && el.src && typeof window.AudioContext === "function") {
+    if (
+      !boost &&
+      wanted > 1 &&
+      el.src &&
+      typeof window.AudioContext === "function"
+    ) {
       let sameOrigin = false;
       try {
-        sameOrigin = new URL(el.src, window.location.href).origin === window.location.origin;
+        sameOrigin =
+          new URL(el.src, window.location.href).origin ===
+          window.location.origin;
       } catch {
         sameOrigin = false;
       }
@@ -314,7 +329,10 @@ export function useVoicePlayer(
         try {
           const context = new window.AudioContext();
           const gain = context.createGain();
-          context.createMediaElementSource(el).connect(gain).connect(context.destination);
+          context
+            .createMediaElementSource(el)
+            .connect(gain)
+            .connect(context.destination);
           boost = boostRef.current = { context, gain };
         } catch {
           boost = null;
@@ -325,7 +343,8 @@ export function useVoicePlayer(
       el.volume = 1;
       boost.gain.gain.value = wanted;
       // A context made before the first tap starts suspended.
-      if (boost.context.state === "suspended") void boost.context.resume().catch(() => undefined);
+      if (boost.context.state === "suspended")
+        void boost.context.resume().catch(() => undefined);
     } else {
       el.volume = Math.min(1, wanted);
     }
@@ -476,7 +495,8 @@ export function useVoicePlayer(
     if (status === "paused" && el.src) {
       applyVolume();
       const attempt = el.play();
-      if (attempt && typeof attempt.catch === "function") attempt.catch(() => undefined);
+      if (attempt && typeof attempt.catch === "function")
+        attempt.catch(() => undefined);
       return;
     }
     loadClip(0, true);
@@ -531,7 +551,8 @@ export function useVoicePlayer(
             el.currentTime = words[local].startMs / 1000;
             if (wasPlaying) {
               const attempt = el.play();
-              if (attempt && typeof attempt.catch === "function") attempt.catch(() => undefined);
+              if (attempt && typeof attempt.catch === "function")
+                attempt.catch(() => undefined);
             } else {
               setStatus("paused");
               setWord(index);

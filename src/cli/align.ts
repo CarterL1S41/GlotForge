@@ -10,20 +10,21 @@ import type { VoiceWord } from "../shared/types";
 import type { RecognizedWord } from "./google";
 
 /** Standard edit-distance alignment over normalized tokens. */
-function alignTokens(
-  target: string[],
-  heard: string[],
-): (number | null)[] {
+function alignTokens(target: string[], heard: string[]): (number | null)[] {
   const n = target.length;
   const m = heard.length;
   // dp[i][j] = cost aligning target[0..i) with heard[0..j)
-  const dp: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  const dp: number[][] = Array.from({ length: n + 1 }, () =>
+    new Array<number>(m + 1).fill(0),
+  );
   for (let i = 1; i <= n; i++) dp[i][0] = i;
   for (let j = 1; j <= m; j++) dp[0][j] = j;
   for (let i = 1; i <= n; i++) {
     for (let j = 1; j <= m; j++) {
       const same = target[i - 1] === heard[j - 1];
-      const sub = dp[i - 1][j - 1] + (same ? 0 : similar(target[i - 1], heard[j - 1]) ? 0.5 : 1);
+      const sub =
+        dp[i - 1][j - 1] +
+        (same ? 0 : similar(target[i - 1], heard[j - 1]) ? 0.5 : 1);
       dp[i][j] = Math.min(sub, dp[i - 1][j] + 1, dp[i][j - 1] + 1);
     }
   }
@@ -123,7 +124,12 @@ export function alignWords(
     // A word before the gap whose end is unknown shares the gap with the
     // unplaced words, starting from where it was heard to begin.
     const sharing = index > 0 && openEnded.has(index - 1);
-    const gapStart = index === 0 ? 0 : sharing ? out[index - 1]!.startMs : out[index - 1]!.endMs;
+    const gapStart =
+      index === 0
+        ? 0
+        : sharing
+          ? out[index - 1]!.startMs
+          : out[index - 1]!.endMs;
     const shares = count + (sharing ? 1 : 0);
     const span = Math.max(gapEnd - gapStart, 0);
     if (sharing) {
@@ -134,7 +140,12 @@ export function alignWords(
       const share = k + (sharing ? 1 : 0);
       const startMs = Math.round(gapStart + (span * share) / shares);
       const endMs = Math.round(gapStart + (span * (share + 1)) / shares);
-      out[index + k] = { text: words[index + k].text, startMs, endMs, estimated: true };
+      out[index + k] = {
+        text: words[index + k].text,
+        startMs,
+        endMs,
+        estimated: true,
+      };
     }
     index = end;
   }
@@ -143,15 +154,20 @@ export function alignWords(
   // one starts; the last word of the clip ends with the clip.
   for (const at of openEnded) {
     const following = out[at + 1];
-    out[at]!.endMs = Math.max(out[at]!.startMs, following ? following.startMs : durationMs);
+    out[at]!.endMs = Math.max(
+      out[at]!.startMs,
+      following ? following.startMs : durationMs,
+    );
   }
 
   // Keep the sequence monotonic: a placed word can never start before the
   // previous one ends (the recogniser occasionally overlaps tokens).
   const result = out as VoiceWord[];
   for (let k = 1; k < result.length; k++) {
-    if (result[k].startMs < result[k - 1].endMs) result[k].startMs = result[k - 1].endMs;
-    if (result[k].endMs < result[k].startMs) result[k].endMs = result[k].startMs;
+    if (result[k].startMs < result[k - 1].endMs)
+      result[k].startMs = result[k - 1].endMs;
+    if (result[k].endMs < result[k].startMs)
+      result[k].endMs = result[k].startMs;
   }
   return result;
 }
@@ -169,7 +185,8 @@ export function wordsFromMarks(
   });
   if (starts.every((s) => s === null)) return null;
   const closingMark = timepoints.get(words.length);
-  const closing = closingMark === undefined ? durationMs : Math.round(closingMark * 1000);
+  const closing =
+    closingMark === undefined ? durationMs : Math.round(closingMark * 1000);
 
   // Fill missing marks by spreading them evenly between known neighbours.
   const estimated = starts.map((s) => s === null);
@@ -185,7 +202,9 @@ export function wordsFromMarks(
     const gapEnd = end === starts.length ? closing : starts[end]!;
     const count = end - index;
     for (let k = 0; k < count; k++) {
-      starts[index + k] = Math.round(gapStart + ((gapEnd - gapStart) * (k + 1)) / (count + 1));
+      starts[index + k] = Math.round(
+        gapStart + ((gapEnd - gapStart) * (k + 1)) / (count + 1),
+      );
     }
     index = end;
   }
@@ -193,7 +212,10 @@ export function wordsFromMarks(
   const result: VoiceWord[] = [];
   for (let i = 0; i < words.length; i++) {
     const startMs = starts[i]!;
-    const endMs = Math.max(i + 1 < words.length ? starts[i + 1]! : closing, startMs);
+    const endMs = Math.max(
+      i + 1 < words.length ? starts[i + 1]! : closing,
+      startMs,
+    );
     const word: VoiceWord = { text: words[i].text, startMs, endMs };
     if (estimated[i]) word.estimated = true;
     result.push(word);

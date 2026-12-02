@@ -1,0 +1,85 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "en-US/dar1fx19k3-female-0.mp3",
+            "text": "Hello, I am GlotForge.",
+            "durationMs": 2976,
+            "words": [
+              {
+                "text": "Hello,",
+                "startMs": 280,
+                "endMs": 1000
+              },
+              {
+                "text": "I",
+                "startMs": 1240,
+                "endMs": 1520
+              },
+              {
+                "text": "am",
+                "startMs": 1520,
+                "endMs": 1840
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1840,
+                "endMs": 2800
+              }
+            ]
+          }
+        ]
+      },
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "en-US/dar1fx19k3-male-0.mp3",
+            "text": "Hello, I am GlotForge.",
+            "durationMs": 3336,
+            "words": [
+              {
+                "text": "Hello,",
+                "startMs": 280,
+                "endMs": 1000
+              },
+              {
+                "text": "I",
+                "startMs": 1480,
+                "endMs": 1840
+              },
+              {
+                "text": "am",
+                "startMs": 1840,
+                "endMs": 2200
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 2200,
+                "endMs": 3160
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

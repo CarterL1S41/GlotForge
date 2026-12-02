@@ -1,7 +1,11 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { I18nProvider, useI18n, type I18nProviderProps } from "../../src/runtime/context";
+import {
+  I18nProvider,
+  useI18n,
+  type I18nProviderProps,
+} from "../../src/runtime/context";
 import {
   resolveVoice,
   timedWordSpans,
@@ -15,7 +19,12 @@ import {
   type VoiceRef,
 } from "../../src/runtime/voice";
 import { hashMessage } from "../../src/shared/hash";
-import type { VoiceClip, VoiceEntry, VoiceManifest, VoiceWord } from "../../src/shared/types";
+import type {
+  VoiceClip,
+  VoiceEntry,
+  VoiceManifest,
+  VoiceWord,
+} from "../../src/shared/types";
 import { deferred, resetBrowser } from "../helpers/browser";
 
 /**
@@ -37,7 +46,11 @@ const word = (text: string, startMs: number, endMs: number): VoiceWord => ({
  * voices; "solo" (h2) has one clip, one voice, and no word timing.
  */
 function manifestFor(locale: string): VoiceManifest {
-  const intro = (variant: string, voice: string, durations: [number, number]): VoiceEntry => ({
+  const intro = (
+    variant: string,
+    voice: string,
+    durations: [number, number],
+  ): VoiceEntry => ({
     voice,
     format: "MP3",
     speakingRate: 1,
@@ -76,7 +89,13 @@ function manifestFor(locale: string): VoiceManifest {
           format: "MP3",
           speakingRate: 1,
           timing: "sentence",
-          clips: [{ file: `${locale}/h2-female-0.mp3`, text: "Thank you.", durationMs: 1000 }],
+          clips: [
+            {
+              file: `${locale}/h2-female-0.mp3`,
+              text: "Thank you.",
+              durationMs: 1000,
+            },
+          ],
         },
       },
     },
@@ -110,7 +129,11 @@ class FakeAudio {
     FakeAudio.instances.push(this);
   }
 
-  addEventListener(type: string, listener: Listener, options?: { once?: boolean }): void {
+  addEventListener(
+    type: string,
+    listener: Listener,
+    options?: { once?: boolean },
+  ): void {
     const list = this.listeners.get(type) ?? new Map<Listener, boolean>();
     list.set(listener, Boolean(options?.once));
     this.listeners.set(type, list);
@@ -267,7 +290,9 @@ async function mountPlayer(
     }),
     { wrapper, initialProps: props },
   );
-  await waitFor(() => expect(hook.result.current.i18n.voiceStatus).toBe("ready"));
+  await waitFor(() =>
+    expect(hook.result.current.i18n.voiceStatus).toBe("ready"),
+  );
   const audio = FakeAudio.instances[FakeAudio.instances.length - 1];
   const player = () => hook.result.current.player;
   return { ...hook, audio, player };
@@ -315,9 +340,9 @@ describe("resolveVoice", () => {
       },
     };
     expect(resolveVoice(byMessage, { message: "Done." })?.id).toBe(done);
-    expect(resolveVoice(byMessage, { message: "Done.", context: "button" })?.id).toBe(
-      doneInContext,
-    );
+    expect(
+      resolveVoice(byMessage, { message: "Done.", context: "button" })?.id,
+    ).toBe(doneInContext);
   });
 
   it("gives nothing for a message with no audio, or with no catalog", () => {
@@ -338,10 +363,16 @@ describe("resolveVoice", () => {
   });
 
   it("falls back to the locale's first variant", () => {
-    expect(resolveVoice(MANIFEST, "intro", { variant: "robot" })?.variant).toBe("female");
-    expect(resolveVoice(MANIFEST, "intro", { variant: null })?.variant).toBe("female");
+    expect(resolveVoice(MANIFEST, "intro", { variant: "robot" })?.variant).toBe(
+      "female",
+    );
+    expect(resolveVoice(MANIFEST, "intro", { variant: null })?.variant).toBe(
+      "female",
+    );
     // "solo" was only generated in the female voice.
-    expect(resolveVoice(MANIFEST, "solo", { variant: "male" })?.variant).toBe("female");
+    expect(resolveVoice(MANIFEST, "solo", { variant: "male" })?.variant).toBe(
+      "female",
+    );
   });
 
   it("takes the first variant the entry actually has, in the locale's order", () => {
@@ -372,7 +403,8 @@ describe("resolveVoice", () => {
 });
 
 describe("voiceWordAt", () => {
-  const [first, second] = resolveVoice(MANIFEST, "intro")?.clips as ResolvedVoiceClip[];
+  const [first, second] = resolveVoice(MANIFEST, "intro")
+    ?.clips as ResolvedVoiceClip[];
 
   it("gives the word being spoken", () => {
     expect(voiceWordAt(first, 0)).toBe(0);
@@ -398,9 +430,16 @@ describe("voiceWordAt", () => {
   });
 
   it("gives nothing for a clip without word timing", () => {
-    const [untimed] = resolveVoice(MANIFEST, "solo")?.clips as ResolvedVoiceClip[];
+    const [untimed] = resolveVoice(MANIFEST, "solo")
+      ?.clips as ResolvedVoiceClip[];
     expect(voiceWordAt(untimed, 500)).toBeNull();
-    const empty: ResolvedVoiceClip = { ...(untimed as VoiceClip), url: "", wordOffset: 0, offsetMs: 0, words: [] };
+    const empty: ResolvedVoiceClip = {
+      ...(untimed as VoiceClip),
+      url: "",
+      wordOffset: 0,
+      offsetMs: 0,
+      words: [],
+    };
     expect(voiceWordAt(empty, 500)).toBeNull();
   });
 });
@@ -413,12 +452,16 @@ describe("wordSpansFromClips", () => {
     file: "x.mp3",
     text: words.join(" "),
     durationMs: 1000,
-    words: words.map((text, index) => word(text, index * 100, index * 100 + 100)),
+    words: words.map((text, index) =>
+      word(text, index * 100, index * 100 + 100),
+    ),
   });
 
   it("finds each timed word in the text, in order", () => {
     expect(
-      wordSpansFromClips("Welcome to the training.", [clipOf("Welcome", "to", "the", "training.")]),
+      wordSpansFromClips("Welcome to the training.", [
+        clipOf("Welcome", "to", "the", "training."),
+      ]),
     ).toEqual([
       { text: "Welcome", start: 0, end: 7 },
       { text: "to", start: 8, end: 10 },
@@ -429,7 +472,10 @@ describe("wordSpansFromClips", () => {
 
   it("carries on from one clip to the next", () => {
     expect(
-      wordSpansFromClips("One two. Three four.", [clipOf("One", "two."), clipOf("Three", "four.")]),
+      wordSpansFromClips("One two. Three four.", [
+        clipOf("One", "two."),
+        clipOf("Three", "four."),
+      ]),
     ).toEqual([
       { text: "One", start: 0, end: 3 },
       { text: "two.", start: 4, end: 8 },
@@ -446,30 +492,65 @@ describe("wordSpansFromClips", () => {
   });
 
   it("steps over spaces and punctuation that belong to no word", () => {
-    expect(wordSpansFromClips("  「こんにちは」 世界。 …", [clipOf("こんにちは」", "世界。")])).toEqual([
+    expect(
+      wordSpansFromClips("  「こんにちは」 世界。 …", [
+        clipOf("こんにちは」", "世界。"),
+      ]),
+    ).toEqual([
       { text: "こんにちは」", start: 3, end: 9 },
       { text: "世界。", start: 10, end: 13 },
     ]);
   });
 
   it("accepts words cut differently from how this engine would cut them", () => {
-    const spans = wordSpansFromClips("トレーニングへようこそ。", [clipOf("トレーニングへ", "ようこそ。")]);
-    expect(spans?.map((span) => span.text)).toEqual(["トレーニングへ", "ようこそ。"]);
+    const spans = wordSpansFromClips("トレーニングへようこそ。", [
+      clipOf("トレーニングへ", "ようこそ。"),
+    ]);
+    expect(spans?.map((span) => span.text)).toEqual([
+      "トレーニングへ",
+      "ようこそ。",
+    ]);
   });
 
   it.each([
-    ["a word is not in the text", "Welcome to the course.", ["Welcome", "to", "the", "training."]],
-    ["letters lie between two words", "Welcome all to the training.", ["Welcome", "to", "the", "training."]],
-    ["letters follow the last word", "Welcome to the training. Goodbye", ["Welcome", "to", "the", "training."]],
-    ["the words are out of order", "Welcome to the training.", ["to", "Welcome", "the", "training."]],
-    ["a word is empty", "Welcome to the training.", ["Welcome", "", "to", "the", "training."]],
+    [
+      "a word is not in the text",
+      "Welcome to the course.",
+      ["Welcome", "to", "the", "training."],
+    ],
+    [
+      "letters lie between two words",
+      "Welcome all to the training.",
+      ["Welcome", "to", "the", "training."],
+    ],
+    [
+      "letters follow the last word",
+      "Welcome to the training. Goodbye",
+      ["Welcome", "to", "the", "training."],
+    ],
+    [
+      "the words are out of order",
+      "Welcome to the training.",
+      ["to", "Welcome", "the", "training."],
+    ],
+    [
+      "a word is empty",
+      "Welcome to the training.",
+      ["Welcome", "", "to", "the", "training."],
+    ],
   ])("gives nothing when %s", (_name, text, words) => {
     expect(wordSpansFromClips(text, [clipOf(...words)])).toBeNull();
   });
 
   it("gives nothing when a clip has no word timing, or there are no clips", () => {
-    const untimed: VoiceClip = { file: "x.mp3", text: "Thank you.", durationMs: 1000 };
-    expect(wordSpansFromClips("Welcome. Thank you.", [clipOf("Welcome."), untimed])).toBeNull();
+    const untimed: VoiceClip = {
+      file: "x.mp3",
+      text: "Thank you.",
+      durationMs: 1000,
+    };
+    expect(
+      wordSpansFromClips("Welcome. Thank you.", [clipOf("Welcome."), untimed]),
+    ).toBeNull();
     expect(wordSpansFromClips("Welcome.", [])).toBeNull();
   });
 });
@@ -500,7 +581,14 @@ describe("timedWordSpans", () => {
   });
 
   it("gives nothing when the text is not what the audio was made from", () => {
-    expect(timedWordSpans(MANIFEST, "h1", null, "Welcome to the course. Click next.")).toBeNull();
+    expect(
+      timedWordSpans(
+        MANIFEST,
+        "h1",
+        null,
+        "Welcome to the course. Click next.",
+      ),
+    ).toBeNull();
   });
 
   it("uses another voice's words when the preferred voice's do not fit", () => {
@@ -525,10 +613,11 @@ describe("timedWordSpans", () => {
         },
       },
     };
-    expect(timedWordSpans(mixed, "h1", "female", "Welcome back.")?.map((s) => s.text)).toEqual([
-      "Welcome",
-      "back.",
-    ]);
+    expect(
+      timedWordSpans(mixed, "h1", "female", "Welcome back.")?.map(
+        (s) => s.text,
+      ),
+    ).toEqual(["Welcome", "back."]);
   });
 });
 
@@ -537,12 +626,20 @@ describe("timedWordSpans", () => {
 describe("useVoice and useVoiceVariants", () => {
   function mountHooks(variant?: string | null) {
     const wrapper = ({ children }: { children: ReactNode }) => (
-      <I18nProvider locales={["en-US"]} initialLocale="en-US" loadVoiceManifest={loadManifest}>
+      <I18nProvider
+        locales={["en-US"]}
+        initialLocale="en-US"
+        loadVoiceManifest={loadManifest}
+      >
         {children}
       </I18nProvider>
     );
     return renderHook(
-      () => ({ voice: useVoice("intro", variant), variants: useVoiceVariants(), i18n: useI18n() }),
+      () => ({
+        voice: useVoice("intro", variant),
+        variants: useVoiceVariants(),
+        i18n: useI18n(),
+      }),
       { wrapper },
     );
   }
@@ -589,7 +686,9 @@ describe("useVoice and useVoiceVariants", () => {
     );
     const { result } = renderHook(() => useVoice("intro"), { wrapper });
     await waitFor(() => expect(result.current).not.toBeNull());
-    expect(result.current?.clips[0].url).toBe("https://cdn.example.com/audio/en-US/h1-female-0.mp3");
+    expect(result.current?.clips[0].url).toBe(
+      "https://cdn.example.com/audio/en-US/h1-female-0.mp3",
+    );
   });
 });
 
@@ -704,7 +803,10 @@ describe("useVoicePlayer playing", () => {
 
   it("ends after the last clip and tells the app", async () => {
     const onEnd = vi.fn();
-    const { player, audio } = await mountPlayer({ voiceKey: "intro", options: { onEnd } });
+    const { player, audio } = await mountPlayer({
+      voiceKey: "intro",
+      options: { onEnd },
+    });
     act(() => player().play());
     act(() => audio.finish());
     expect(onEnd).not.toHaveBeenCalled();
@@ -929,7 +1031,9 @@ describe("useVoicePlayer speed and loudness", () => {
       { audioBaseUrl: "https://cdn.example.com/audio" },
     );
     act(() => player().play());
-    expect(audio.src).toBe("https://cdn.example.com/audio/en-US/h1-female-0.mp3");
+    expect(audio.src).toBe(
+      "https://cdn.example.com/audio/en-US/h1-female-0.mp3",
+    );
     expect(audio.crossOrigin).toBeNull();
     expect(audio.volume).toBe(1);
     expect(FakeAudioContext.instances).toHaveLength(0);
@@ -938,7 +1042,10 @@ describe("useVoicePlayer speed and loudness", () => {
   it("amplifies clips from another origin when they are requested with CORS", async () => {
     const { player, audio } = await mountPlayer(
       { voiceKey: "intro", options: { volume: 1.6 } },
-      { audioBaseUrl: "https://cdn.example.com/audio", audioCrossOrigin: "anonymous" },
+      {
+        audioBaseUrl: "https://cdn.example.com/audio",
+        audioCrossOrigin: "anonymous",
+      },
     );
     expect(audio.crossOrigin).toBe("anonymous");
     act(() => player().play());
@@ -966,7 +1073,10 @@ describe("useVoicePlayer and what it follows", () => {
   });
 
   it("lets one player choose its own voice", async () => {
-    const { player, audio } = await mountPlayer({ voiceKey: "intro", options: { variant: "male" } });
+    const { player, audio } = await mountPlayer({
+      voiceKey: "intro",
+      options: { variant: "male" },
+    });
     act(() => player().play());
     expect(audio.src).toBe(MALE_0);
   });

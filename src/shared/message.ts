@@ -183,7 +183,9 @@ class Parser {
       throw new MessageSyntaxError("Expected '}' or ',' in argument", this.pos);
     }
     this.pos++; // consume ,
-    const kindMatch = /^\s*(plural|select)\s*,\s*/.exec(this.src.slice(this.pos));
+    const kindMatch = /^\s*(plural|select)\s*,\s*/.exec(
+      this.src.slice(this.pos),
+    );
     if (!kindMatch) {
       throw new MessageSyntaxError(
         "Expected 'plural' or 'select' after argument name",
@@ -239,7 +241,10 @@ class Parser {
 }
 
 /** Serialize an AST back to a canonical message string. */
-export function serializeMessage(nodes: MessageNode[], inPlural = false): string {
+export function serializeMessage(
+  nodes: MessageNode[],
+  inPlural = false,
+): string {
   let out = "";
   for (const node of nodes) {
     switch (node.type) {

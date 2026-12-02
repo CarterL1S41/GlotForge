@@ -167,7 +167,11 @@ export function splitWords(text: string, locale: string): WordSpan[] {
     const re = /\S+/g;
     let match: RegExpExecArray | null;
     while ((match = re.exec(text)) !== null) {
-      words.push({ text: match[0], start: match.index, end: match.index + match[0].length });
+      words.push({
+        text: match[0],
+        start: match.index,
+        end: match.index + match[0].length,
+      });
     }
     return words;
   }

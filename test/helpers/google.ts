@@ -19,7 +19,9 @@ let cached: TestServiceAccount | null = null;
 
 export function testServiceAccount(): TestServiceAccount {
   if (!cached) {
-    const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", { modulusLength: 2048 });
+    const { privateKey, publicKey } = crypto.generateKeyPairSync("rsa", {
+      modulusLength: 2048,
+    });
     const email = "voice@example-project.iam.gserviceaccount.com";
     const project = "example-project";
     cached = {
@@ -41,7 +43,9 @@ export const TOKEN_ADDRESS = "https://oauth2.googleapis.com/token";
 
 /** Answer the sign-in request with a token. */
 export function answerSignIn(token = "test-token", expiresIn = 3600): void {
-  respond("oauth2.googleapis.com/token", () => json({ access_token: token, expires_in: expiresIn }));
+  respond("oauth2.googleapis.com/token", () =>
+    json({ access_token: token, expires_in: expiresIn }),
+  );
 }
 
 /** An MP3 of `count` empty MPEG-2 frames: 24 ms each, so 125 frames is 3 s. */
@@ -52,4 +56,5 @@ export function mp3Of(count: number): Buffer {
 }
 
 /** Milliseconds of audio in mp3Of(count). */
-export const mp3Ms = (count: number) => Math.round(((count * 576) / 24000) * 1000);
+export const mp3Ms = (count: number) =>
+  Math.round(((count * 576) / 24000) * 1000);

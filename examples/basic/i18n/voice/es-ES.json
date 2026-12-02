@@ -1,0 +1,75 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "es-ES/dar1fx19k3-male-0.mp3",
+            "text": "Hola, soy GlotForge.",
+            "durationMs": 2136,
+            "words": [
+              {
+                "text": "Hola,",
+                "startMs": 240,
+                "endMs": 640
+              },
+              {
+                "text": "soy",
+                "startMs": 880,
+                "endMs": 1200
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1200,
+                "endMs": 1960
+              }
+            ]
+          }
+        ]
+      },
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "es-ES/dar1fx19k3-female-0.mp3",
+            "text": "Hola, soy GlotForge.",
+            "durationMs": 2016,
+            "words": [
+              {
+                "text": "Hola,",
+                "startMs": 200,
+                "endMs": 640
+              },
+              {
+                "text": "soy",
+                "startMs": 720,
+                "endMs": 1040
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1040,
+                "endMs": 1840
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

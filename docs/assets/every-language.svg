@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 980 470" width="980" height="470"><style>@keyframes a0{0%{opacity:0}8.182%{opacity:1}100%{opacity:1}}.a0{opacity:0;animation:a0 11s step-end infinite}@keyframes a1{0%{opacity:0}15.455%{opacity:1}100%{opacity:1}}.a1{opacity:0;animation:a1 11s step-end infinite}@keyframes a2{0%{transform:scaleX(0)}17.273%{transform:scaleX(0)}69.091%{transform:scaleX(1)}100%{transform:scaleX(1)}}.a2{transform:scaleX(0);transform-box:fill-box;transform-origin:left center;animation:a2 11s linear infinite}@keyframes a3{0%{opacity:0}20.000%{opacity:1}100%{opacity:1}}.a3{opacity:0;animation:a3 11s step-end infinite}@keyframes a4{0%{opacity:0}25.000%{opacity:1}100%{opacity:1}}.a4{opacity:0;animation:a4 11s step-end infinite}@keyframes a5{0%{opacity:0}30.000%{opacity:1}100%{opacity:1}}.a5{opacity:0;animation:a5 11s step-end infinite}@keyframes a6{0%{opacity:0}35.000%{opacity:1}100%{opacity:1}}.a6{opacity:0;animation:a6 11s step-end infinite}@keyframes a7{0%{opacity:0}40.000%{opacity:1}100%{opacity:1}}.a7{opacity:0;animation:a7 11s step-end infinite}@keyframes a8{0%{opacity:0}45.000%{opacity:1}100%{opacity:1}}.a8{opacity:0;animation:a8 11s step-end infinite}@keyframes a9{0%{opacity:0}50.000%{opacity:1}100%{opacity:1}}.a9{opacity:0;animation:a9 11s step-end infinite}@keyframes a10{0%{opacity:0}55.000%{opacity:1}100%{opacity:1}}.a10{opacity:0;animation:a10 11s step-end infinite}@keyframes a11{0%{opacity:0}60.000%{opacity:1}100%{opacity:1}}.a11{opacity:0;animation:a11 11s step-end infinite}@keyframes a12{0%{opacity:0}65.000%{opacity:1}100%{opacity:1}}.a12{opacity:0;animation:a12 11s step-end infinite}@keyframes a13{0%{opacity:0}73.636%{opacity:1}100%{opacity:1}}.a13{opacity:0;animation:a13 11s step-end infinite}</style><rect width="980" height="470" rx="18" fill="#14181a"/><rect x="1" y="1" width="978" height="468" rx="17" fill="none" stroke="#12332d" stroke-width="2"/><text x="40" y="52" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#9fc7c2">One sentence in your code, every language</text><rect x="40" y="78" width="372" height="92" rx="12" fill="#1c2225" stroke="#12332d" stroke-width="1.5"/>
+    <text x="60" y="114" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="17" fill="#3f9a96" xml:space="preserve">&lt;Trans&gt;</text>
+    <text x="84" y="140" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="17" fill="#dfe9e4" xml:space="preserve">Book the payment</text>
+    <text x="60" y="160" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="17" fill="#3f9a96" xml:space="preserve">&lt;/Trans&gt;</text><g class="a0">
+    <rect x="40" y="196" width="372" height="76" rx="12" fill="#12332d" stroke="#ffb638" stroke-width="1.5"/>
+    <text x="60" y="224" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="13.5" font-weight="600" fill="#ffd27a">GLOSSARY</text>
+    <text x="60" y="250" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14" fill="#dfe9e4" xml:space="preserve">"book": "to record a transaction,</text>
+    <text x="60" y="266" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14" fill="#dfe9e4" xml:space="preserve">         never a publication"</text>
+  </g><g class="a1">
+    <text x="60" y="322" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="16" fill="#dfe9e4" xml:space="preserve">$ npx glotforge translate</text>
+    <rect x="60" y="340" width="332" height="8" rx="4" fill="#1c2225"/>
+    <rect class="a2" x="60" y="340" width="332" height="8" rx="4" fill="#3f9a96"/>
+  </g><g class="a3">
+      <rect x="452" y="65" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="86" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">es-ES</text>
+      <text x="540" y="86" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">Registrar el pago</text>
+    </g><g class="a4">
+      <rect x="452" y="100" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="121" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">fr-FR</text>
+      <text x="540" y="121" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">Comptabiliser le paiement</text>
+    </g><g class="a5">
+      <rect x="452" y="135" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="156" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">de-DE</text>
+      <text x="540" y="156" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">Zahlung buchen</text>
+    </g><g class="a6">
+      <rect x="452" y="170" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="191" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">pt-BR</text>
+      <text x="540" y="191" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">Lançar o pagamento</text>
+    </g><g class="a7">
+      <rect x="452" y="205" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="226" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">ja-JP</text>
+      <text x="540" y="226" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">支払いを計上</text>
+    </g><g class="a8">
+      <rect x="452" y="240" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="261" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">ko-KR</text>
+      <text x="540" y="261" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">결제 기록</text>
+    </g><g class="a9">
+      <rect x="452" y="275" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="296" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">zh-CN</text>
+      <text x="540" y="296" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">记录该付款</text>
+    </g><g class="a10">
+      <rect x="452" y="310" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="331" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">ar-SA</text>
+      <text x="540" y="331" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">قيد الدفعة</text>
+    </g><g class="a11">
+      <rect x="452" y="345" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="366" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">hi-IN</text>
+      <text x="540" y="366" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">भुगतान दर्ज करें</text>
+    </g><g class="a12">
+      <rect x="452" y="380" width="488" height="29" rx="8" fill="#1c2225"/>
+      <text x="466" y="401" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="14.5" fill="#3f9a96">sw-KE</text>
+      <text x="540" y="401" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="17" font-weight="600" fill="#dfe9e4">Rekodi malipo</text>
+    </g><text class="a13" x="60" y="382" font-family='"Cascadia Mono", Consolas, "SF Mono", Menlo, monospace' font-size="15" fill="#ffb638">Done: 10 languages</text><text x="490" y="448" text-anchor="middle" font-family='"Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif' font-size="14.5" fill="#9fc7c2">These are the translations the example run returned. Nobody edited them.</text></svg>

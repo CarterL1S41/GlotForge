@@ -20,7 +20,20 @@ export interface ModelSpec {
   thinking: ThinkingMode;
   /** The model has no server-side fallback and rejects a request for one. */
   noServerFallback?: boolean;
+  /**
+   * Output tokens the model spends thinking for each message of a batch, as
+   * measured on real runs. Only set where it has been measured; the rest
+   * use THINKING_TOKENS_PER_MESSAGE.
+   */
+  thinkingTokensPerMessage?: number;
 }
+
+/**
+ * The thinking allowance for a model nobody has measured, in output tokens
+ * per message. On the high side on purpose: an estimate should not come in
+ * under the bill.
+ */
+export const THINKING_TOKENS_PER_MESSAGE = 120;
 
 /**
  * The effort a model that cannot stop thinking runs at when thinking is
@@ -34,6 +47,7 @@ export const MODELS: Record<string, ModelSpec> = {
     label: "Claude Opus 5.5",
     pricing: { inputPerMTok: 4, outputPerMTok: 20 },
     thinking: "alwaysOnByEffort",
+    thinkingTokensPerMessage: 10,
   },
   "claude-sonnet-5-5": {
     id: "claude-sonnet-5-5",
@@ -65,12 +79,14 @@ export const MODELS: Record<string, ModelSpec> = {
     label: "Claude Opus 5",
     pricing: { inputPerMTok: 5, outputPerMTok: 25 },
     thinking: "adaptiveDefaultOn",
+    thinkingTokensPerMessage: 100,
   },
   "claude-sonnet-5": {
     id: "claude-sonnet-5",
     label: "Claude Sonnet 5",
     pricing: { inputPerMTok: 2, outputPerMTok: 10 },
     thinking: "adaptiveDefaultOn",
+    thinkingTokensPerMessage: 115,
   },
   "claude-opus-4-8": {
     id: "claude-opus-4-8",
@@ -194,7 +210,8 @@ export function costUsd(
   outputTokens: number,
 ): number {
   return (
-    (inputTokens * pricing.inputPerMTok + outputTokens * pricing.outputPerMTok) /
+    (inputTokens * pricing.inputPerMTok +
+      outputTokens * pricing.outputPerMTok) /
     1_000_000
   );
 }

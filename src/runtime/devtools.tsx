@@ -137,7 +137,10 @@ export function I18nDevtools(): React.ReactNode {
         <div style={panelStyle}>
           <div style={{ marginBottom: 6, fontWeight: 600 }}>
             i18n devtools
-            <span style={{ opacity: 0.6, fontWeight: 400 }}> — hover text to inspect</span>
+            <span style={{ opacity: 0.6, fontWeight: 400 }}>
+              {" "}
+              — hover text to inspect
+            </span>
           </div>
           <div>
             {[...locales, PSEUDO_LOCALE].map((code) => (

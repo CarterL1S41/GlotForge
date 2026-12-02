@@ -1,0 +1,85 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "sw-KE/dar1fx19k3-male-0.mp3",
+            "text": "Habari, mimi ni GlotForge.",
+            "durationMs": 3024,
+            "words": [
+              {
+                "text": "Habari,",
+                "startMs": 200,
+                "endMs": 1080
+              },
+              {
+                "text": "mimi",
+                "startMs": 1200,
+                "endMs": 1760
+              },
+              {
+                "text": "ni",
+                "startMs": 1760,
+                "endMs": 1960
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1960,
+                "endMs": 2800
+              }
+            ]
+          }
+        ]
+      },
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "sw-KE/dar1fx19k3-female-0.mp3",
+            "text": "Habari, mimi ni GlotForge.",
+            "durationMs": 2856,
+            "words": [
+              {
+                "text": "Habari,",
+                "startMs": 200,
+                "endMs": 1240
+              },
+              {
+                "text": "mimi",
+                "startMs": 1320,
+                "endMs": 1680
+              },
+              {
+                "text": "ni",
+                "startMs": 1680,
+                "endMs": 1840
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 2120,
+                "endMs": 2840
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

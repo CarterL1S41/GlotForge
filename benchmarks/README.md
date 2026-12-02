@@ -41,11 +41,11 @@ saves after each one, and picks up where it stopped if you run it again.
 ships with, from the files in `weights/`. That file is generated; a test
 fails if it and the weights files disagree.
 
-| Provider | Counts with | Needs |
-| --- | --- | --- |
-| `claude` | Anthropic's token-counting endpoint | `ANTHROPIC_TRANSLATION_KEY` or `ANTHROPIC_API_KEY` |
-| `openai` | OpenAI's published tokenizer, on your machine | `npm install -D js-tiktoken` |
-| `gemini` | Vertex AI's countTokens call | `GOOGLE_APPLICATION_CREDENTIALS` (a service-account key) |
+| Provider | Counts with                                   | Needs                                                    |
+| -------- | --------------------------------------------- | -------------------------------------------------------- |
+| `claude` | Anthropic's token-counting endpoint           | `ANTHROPIC_TRANSLATION_KEY` or `ANTHROPIC_API_KEY`       |
+| `openai` | OpenAI's published tokenizer, on your machine | `npm install -D js-tiktoken`                             |
+| `gemini` | Vertex AI's countTokens call                  | `GOOGLE_APPLICATION_CREDENTIALS` (a service-account key) |
 
 Counting is free on all three at the time of writing: the two endpoints do
 not bill for it, and the OpenAI tokenizer never leaves your machine. Check

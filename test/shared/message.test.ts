@@ -30,7 +30,10 @@ const branches = (
 ): MessageNode => ({
   type,
   name,
-  options: Object.entries(options).map(([selector, value]) => ({ selector, value })),
+  options: Object.entries(options).map(([selector, value]) => ({
+    selector,
+    value,
+  })),
 });
 
 /** The error parseMessage throws for a message, or a failure if it parsed. */
@@ -53,7 +56,11 @@ describe("parseMessage", () => {
   it("parses arguments", () => {
     expect(parseMessage("Hello {name}")).toEqual([text("Hello "), arg("name")]);
     expect(parseMessage("{ name }")).toEqual([arg("name")]);
-    expect(parseMessage("{0} of {1}")).toEqual([arg("0"), text(" of "), arg("1")]);
+    expect(parseMessage("{0} of {1}")).toEqual([
+      arg("0"),
+      text(" of "),
+      arg("1"),
+    ]);
   });
 
   it("parses tags", () => {
@@ -62,18 +69,28 @@ describe("parseMessage", () => {
       tag("link", text("our team")),
       text(" today."),
     ]);
-    expect(parseMessage("line<br/>break")).toEqual([text("line"), tag("br"), text("break")]);
-    expect(parseMessage("line<br />break")).toEqual([text("line"), tag("br"), text("break")]);
-  });
-
-  it("parses nested tags", () => {
-    expect(parseMessage("<bold>very <italic>important</italic></bold>")).toEqual([
-      tag("bold", text("very "), tag("italic", text("important"))),
+    expect(parseMessage("line<br/>break")).toEqual([
+      text("line"),
+      tag("br"),
+      text("break"),
+    ]);
+    expect(parseMessage("line<br />break")).toEqual([
+      text("line"),
+      tag("br"),
+      text("break"),
     ]);
   });
 
+  it("parses nested tags", () => {
+    expect(
+      parseMessage("<bold>very <italic>important</italic></bold>"),
+    ).toEqual([tag("bold", text("very "), tag("italic", text("important")))]);
+  });
+
   it("parses a plural, with # as the number", () => {
-    expect(parseMessage("{count, plural, one {# item} other {# items}}")).toEqual([
+    expect(
+      parseMessage("{count, plural, one {# item} other {# items}}"),
+    ).toEqual([
       branches("plural", "count", {
         one: [pound, text(" item")],
         other: [pound, text(" items")],
@@ -82,7 +99,9 @@ describe("parseMessage", () => {
   });
 
   it("parses exact plural matches", () => {
-    expect(parseMessage("{n, plural, =0 {None} one {One} other {Many}}")).toEqual([
+    expect(
+      parseMessage("{n, plural, =0 {None} one {One} other {Many}}"),
+    ).toEqual([
       branches("plural", "n", {
         "=0": [text("None")],
         one: [text("One")],
@@ -115,7 +134,9 @@ describe("parseMessage", () => {
 
   it("parses a plural inside a select", () => {
     expect(
-      parseMessage("{g, select, female {{n, plural, one {# day} other {# days}}} other {none}}"),
+      parseMessage(
+        "{g, select, female {{n, plural, one {# day} other {# days}}} other {none}}",
+      ),
     ).toEqual([
       branches("select", "g", {
         female: [
@@ -130,7 +151,9 @@ describe("parseMessage", () => {
   });
 
   it("keeps # as the number in a select inside a plural", () => {
-    expect(parseMessage("{n, plural, other {{g, select, other {# left}}}}")).toEqual([
+    expect(
+      parseMessage("{n, plural, other {{g, select, other {# left}}}}"),
+    ).toEqual([
       branches("plural", "n", {
         other: [branches("select", "g", { other: [pound, text(" left")] })],
       }),
@@ -191,7 +214,9 @@ describe("parseMessage errors", () => {
   });
 
   it("rejects a tag left open at the end of a branch", () => {
-    expect(() => parseMessage("{n, plural, other {<bold>x}}")).toThrow(/Missing <\/bold>/);
+    expect(() => parseMessage("{n, plural, other {<bold>x}}")).toThrow(
+      /Missing <\/bold>/,
+    );
   });
 });
 
@@ -237,7 +262,9 @@ describe("serializeMessage", () => {
     ["{role, select, admin {Admin} other {User}}"],
     ["{n, plural, other {<bold>#</bold> items}}"],
     ["{n, plural, other {{name} has # items}}"],
-    ["{g, select, female {{n, plural, one {# day} other {# days}}} other {none}}"],
+    [
+      "{g, select, female {{n, plural, one {# day} other {# days}}} other {none}}",
+    ],
     ["{n, plural, other {{g, select, other {# left}}}}"],
     ["Price: \\{amount\\}"],
     ["a \\< b"],
@@ -281,9 +308,9 @@ describe("serializeMessage", () => {
 
   it("leaves # alone outside a plural", () => {
     expect(serializeMessage([text("#1")])).toBe("#1");
-    expect(serializeMessage([branches("select", "g", { other: [text("#1")] })])).toBe(
-      "{g, select, other {#1}}",
-    );
+    expect(
+      serializeMessage([branches("select", "g", { other: [text("#1")] })]),
+    ).toBe("{g, select, other {#1}}");
   });
 });
 
@@ -294,7 +321,9 @@ describe("shapeOf", () => {
       tags: ["link"],
       branchArgs: [],
     });
-    expect(shapeOf(parseMessage("<link>a</link> <bold>b</bold> <link2>c</link2>"))).toEqual({
+    expect(
+      shapeOf(parseMessage("<link>a</link> <bold>b</bold> <link2>c</link2>")),
+    ).toEqual({
       args: [],
       tags: ["bold", "link", "link2"],
       branchArgs: [],
@@ -304,10 +333,14 @@ describe("shapeOf", () => {
   it("looks inside tags and branches", () => {
     expect(
       shapeOf(
-        parseMessage("{n, plural, one {<bold>{who}</bold> has # item} other {{who} has # items}}"),
+        parseMessage(
+          "{n, plural, one {<bold>{who}</bold> has # item} other {{who} has # items}}",
+        ),
       ),
     ).toEqual({ args: ["who"], tags: ["bold"], branchArgs: ["n"] });
-    expect(shapeOf(parseMessage("{g, select, a {<link>{x}</link>} other {y}}"))).toEqual({
+    expect(
+      shapeOf(parseMessage("{g, select, a {<link>{x}</link>} other {y}}")),
+    ).toEqual({
       args: ["x"],
       tags: ["link"],
       branchArgs: ["g"],
@@ -315,7 +348,11 @@ describe("shapeOf", () => {
   });
 
   it("is empty for plain text", () => {
-    expect(shapeOf(parseMessage("Hello"))).toEqual({ args: [], tags: [], branchArgs: [] });
+    expect(shapeOf(parseMessage("Hello"))).toEqual({
+      args: [],
+      tags: [],
+      branchArgs: [],
+    });
   });
 });
 
@@ -332,7 +369,9 @@ describe("validateTranslation", () => {
         "Antes del <bold>viernes</bold>, contacta con <link>nuestro equipo</link>",
       ),
     ).toBeNull();
-    expect(validateTranslation("{first} then {second}", "{second}, {first}")).toBeNull();
+    expect(
+      validateTranslation("{first} then {second}", "{second}, {first}"),
+    ).toBeNull();
   });
 
   it("accepts a placeholder used more than once", () => {
@@ -342,14 +381,23 @@ describe("validateTranslation", () => {
   it("accepts different plural categories", () => {
     const source = "{n, plural, one {# item} other {# items}}";
     expect(
-      validateTranslation(source, "{n, plural, one {# a} few {# b} many {# c} other {# d}}"),
+      validateTranslation(
+        source,
+        "{n, plural, one {# a} few {# b} many {# c} other {# d}}",
+      ),
     ).toBeNull();
-    expect(validateTranslation(source, "{n, plural, other {# barang}}")).toBeNull();
+    expect(
+      validateTranslation(source, "{n, plural, other {# barang}}"),
+    ).toBeNull();
   });
 
   it("reports a missing or added placeholder", () => {
-    expect(validateTranslation("Hello {name}", "Hola")).toBe("missing arguments: name");
-    expect(validateTranslation("Hello", "Hola {name}")).toBe("unexpected arguments: name");
+    expect(validateTranslation("Hello {name}", "Hola")).toBe(
+      "missing arguments: name",
+    );
+    expect(validateTranslation("Hello", "Hola {name}")).toBe(
+      "unexpected arguments: name",
+    );
     expect(validateTranslation("Hi {first}", "Hola {nombre}")).toBe(
       "missing arguments: first; unexpected arguments: nombre",
     );
@@ -359,20 +407,29 @@ describe("validateTranslation", () => {
   });
 
   it("reports a missing, added or renamed tag", () => {
-    expect(validateTranslation("<link>x</link>", "x")).toBe("missing tags: link");
-    expect(validateTranslation("x", "<bold>x</bold>")).toBe("unexpected tags: bold");
+    expect(validateTranslation("<link>x</link>", "x")).toBe(
+      "missing tags: link",
+    );
+    expect(validateTranslation("x", "<bold>x</bold>")).toBe(
+      "unexpected tags: bold",
+    );
     expect(validateTranslation("<link>a</link>", "<enlace>a</enlace>")).toBe(
       "missing tags: link; unexpected tags: enlace",
     );
   });
 
   it("reports a renamed or flattened plural", () => {
-    expect(validateTranslation("{n, plural, other {#}}", "{count, plural, other {#}}")).toBe(
+    expect(
+      validateTranslation(
+        "{n, plural, other {#}}",
+        "{count, plural, other {#}}",
+      ),
+    ).toBe(
       "missing plural/select arguments: n; unexpected plural/select arguments: count",
     );
-    expect(validateTranslation("{n, plural, one {# item} other {# items}}", "items")).toBe(
-      "missing plural/select arguments: n",
-    );
+    expect(
+      validateTranslation("{n, plural, one {# item} other {# items}}", "items"),
+    ).toBe("missing plural/select arguments: n");
   });
 
   it("reports placeholders before tags", () => {
@@ -385,7 +442,9 @@ describe("validateTranslation", () => {
     expect(validateTranslation("Hello {name}", "Hola {name")).toBe(
       "translation failed to parse: Expected '}' or ',' in argument (at position 10)",
     );
-    expect(validateTranslation("{n, plural, other {#}}", "{n, plural, one {#}}")).toBe(
+    expect(
+      validateTranslation("{n, plural, other {#}}", "{n, plural, one {#}}"),
+    ).toBe(
       "translation failed to parse: A plural must include 'other' (at position 0)",
     );
   });

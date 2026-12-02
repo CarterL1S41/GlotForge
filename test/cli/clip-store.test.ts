@@ -1,4 +1,12 @@
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { audioFingerprint, openClipStore } from "../../src/cli/clip-store";
 import { loadConfig } from "../../src/cli/config";
 import { GoogleApiError } from "../../src/cli/google";
@@ -45,7 +53,9 @@ describe("audioFingerprint", () => {
 
   it("is the same for the same audio and different for different audio", () => {
     expect(audioFingerprint(AUDIO)).toBe(audioFingerprint(Buffer.from(AUDIO)));
-    expect(audioFingerprint(AUDIO)).not.toBe(audioFingerprint(Buffer.from([10, 20, 30, 40, 51])));
+    expect(audioFingerprint(AUDIO)).not.toBe(
+      audioFingerprint(Buffer.from([10, 20, 30, 40, 51])),
+    );
   });
 });
 
@@ -59,14 +69,20 @@ describe("the local store", () => {
     const { store } = local();
     expect(store.kind).toBe("local");
     expect(store.label).toBe("public/audio/i18n");
-    expect(local({ audioDir: "static/voice" }).store.label).toBe("static/voice");
+    expect(local({ audioDir: "static/voice" }).store.label).toBe(
+      "static/voice",
+    );
   });
 
   it("writes a clip under its locale's folder and reads it back", async () => {
     const { dir, store } = local();
     await store.write("es-ES/abc-default-0.mp3", AUDIO);
-    expect(fileExists(dir, "public/audio/i18n/es-ES/abc-default-0.mp3")).toBe(true);
-    expect((await store.read("es-ES/abc-default-0.mp3")).equals(AUDIO)).toBe(true);
+    expect(fileExists(dir, "public/audio/i18n/es-ES/abc-default-0.mp3")).toBe(
+      true,
+    );
+    expect((await store.read("es-ES/abc-default-0.mp3")).equals(AUDIO)).toBe(
+      true,
+    );
   });
 
   it("says whether a clip is there", async () => {
@@ -107,7 +123,8 @@ describe("the local store", () => {
 
 describe("the bucket store", () => {
   const OBJECTS = "https://storage.googleapis.com/storage/v1/b/my-audio/o";
-  const UPLOAD = "https://storage.googleapis.com/upload/storage/v1/b/my-audio/o?uploadType=multipart";
+  const UPLOAD =
+    "https://storage.googleapis.com/upload/storage/v1/b/my-audio/o?uploadType=multipart";
 
   function bucket(storage: Record<string, unknown> = {}) {
     vi.stubEnv("GOOGLE_CLOUD_PROJECT", "");
@@ -118,7 +135,12 @@ describe("the bucket store", () => {
         voice: {
           credentialsEnv: "GLOTFORGE_TEST_SA",
           apiKeyEnv: "GLOTFORGE_TEST_KEY",
-          storage: { type: "gcs", bucket: "my-audio", prefix: "i18n", ...storage },
+          storage: {
+            type: "gcs",
+            bucket: "my-audio",
+            prefix: "i18n",
+            ...storage,
+          },
         },
       }),
     );
@@ -187,7 +209,9 @@ describe("the bucket store", () => {
   it("says whether a clip is there, reading a 404 as no", async () => {
     const { store } = bucket();
     storage((request) =>
-      request.url.includes("a.mp3") ? json({ name: "x" }) : json({ error: { message: "No such object" } }, 404),
+      request.url.includes("a.mp3")
+        ? json({ name: "x" })
+        : json({ error: { message: "No such object" } }, 404),
     );
     expect(await store.has("es-ES/a.mp3")).toBe(true);
     expect(await store.has("es-ES/b.mp3")).toBe(false);
@@ -198,10 +222,14 @@ describe("the bucket store", () => {
 
   it("reports any other failure", async () => {
     const { store } = bucket();
-    storage(() => json({ error: { message: "Permission denied on bucket" } }, 403));
+    storage(() =>
+      json({ error: { message: "Permission denied on bucket" } }, 403),
+    );
     const failure = await store.has("es-ES/a.mp3").catch((err: unknown) => err);
     expect(failure).toBeInstanceOf(GoogleApiError);
-    expect((failure as GoogleApiError).message).toBe("Google API 403: Permission denied on bucket");
+    expect((failure as GoogleApiError).message).toBe(
+      "Google API 403: Permission denied on bucket",
+    );
   });
 
   it("reads a clip's bytes", async () => {
@@ -219,16 +247,19 @@ describe("the bucket store", () => {
     const [sent] = stored();
     expect(sent.url).toBe(UPLOAD);
     expect(sent.method).toBe("POST");
-    const boundary = /^multipart\/related; boundary=(glotforge-[0-9a-f]+)$/.exec(
-      sent.headers["content-type"],
-    )?.[1];
+    const boundary =
+      /^multipart\/related; boundary=(glotforge-[0-9a-f]+)$/.exec(
+        sent.headers["content-type"],
+      )?.[1];
     expect(boundary).toBeDefined();
 
     const body = Buffer.from(sent.bytes ?? []);
     const asText = body.toString("latin1");
-    expect(asText.startsWith(`--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`)).toBe(
-      true,
-    );
+    expect(
+      asText.startsWith(
+        `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n`,
+      ),
+    ).toBe(true);
     expect(asText).toContain(
       JSON.stringify({
         name: "i18n/es-ES/a.mp3",
@@ -236,7 +267,9 @@ describe("the bucket store", () => {
         cacheControl: "private, max-age=31536000, immutable",
       }),
     );
-    expect(asText).toContain(`--${boundary}\r\nContent-Type: audio/mpeg\r\n\r\n`);
+    expect(asText).toContain(
+      `--${boundary}\r\nContent-Type: audio/mpeg\r\n\r\n`,
+    );
     expect(asText.endsWith(`\r\n--${boundary}--\r\n`)).toBe(true);
     // The audio itself is in there, byte for byte.
     expect(body.includes(AUDIO)).toBe(true);
@@ -268,7 +301,10 @@ describe("the bucket store", () => {
         : new Response(null, { status: 204 }),
     );
     await store.remove(["es-ES/a.mp3", "es-ES/gone.mp3"]);
-    expect(stored().map((request) => request.method)).toEqual(["DELETE", "DELETE"]);
+    expect(stored().map((request) => request.method)).toEqual([
+      "DELETE",
+      "DELETE",
+    ]);
     expect(stored()[0].url).toBe(`${OBJECTS}/i18n%2Fes-ES%2Fa.mp3`);
   });
 
@@ -291,7 +327,11 @@ describe("the bucket store", () => {
             nextPageToken: "page-2",
           }),
     );
-    expect(await store.list("es-ES")).toEqual(["es-ES/a.mp3", "es-ES/b.mp3", "es-ES/c.mp3"]);
+    expect(await store.list("es-ES")).toEqual([
+      "es-ES/a.mp3",
+      "es-ES/b.mp3",
+      "es-ES/c.mp3",
+    ]);
     expect(stored()).toHaveLength(2);
     expect(stored()[0].url).toBe(
       `${OBJECTS}?prefix=i18n%2Fes-ES%2F&fields=items(name)%2CnextPageToken`,

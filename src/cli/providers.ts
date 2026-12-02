@@ -142,7 +142,10 @@ class AnthropicProvider implements TranslationProvider {
 /* ------------------------- openai-compatible ------------------------------ */
 
 /** Efforts OpenAI-compatible APIs accept; xhigh/max clamp down with a note. */
-function clampEffort(effort: string | undefined, providerId: string): string | undefined {
+function clampEffort(
+  effort: string | undefined,
+  providerId: string,
+): string | undefined {
   if (!effort) return undefined;
   if (effort === "xhigh" || effort === "max") {
     console.warn(
@@ -207,11 +210,14 @@ class OpenAICompatibleProvider implements TranslationProvider {
     };
 
     for (let attempt = 0; ; attempt++) {
-      const res = await fetch(`${this.baseUrl.replace(/\/$/, "")}/chat/completions`, {
-        method: "POST",
-        headers: this.headers(),
-        body: JSON.stringify(body),
-      });
+      const res = await fetch(
+        `${this.baseUrl.replace(/\/$/, "")}/chat/completions`,
+        {
+          method: "POST",
+          headers: this.headers(),
+          body: JSON.stringify(body),
+        },
+      );
       if (!res.ok) {
         const errText = await res.text().catch(() => "");
         // Parameter-compatibility retries: strip whichever knob the server
@@ -270,7 +276,11 @@ class OpenAICompatibleProvider implements TranslationProvider {
 
 const BUILTINS: Record<
   string,
-  { kind: "anthropic" | "openai-compatible"; baseUrl: string; apiKeyEnv: string }
+  {
+    kind: "anthropic" | "openai-compatible";
+    baseUrl: string;
+    apiKeyEnv: string;
+  }
 > = {
   anthropic: { kind: "anthropic", baseUrl: "", apiKeyEnv: "" },
   openai: {
@@ -292,7 +302,9 @@ export function providerFamily(
   const configured = config.translation.providers[name];
   const kind = configured?.kind ?? builtin?.kind ?? "openai-compatible";
   if (kind === "anthropic") return "anthropic";
-  return isOpenAIHost(configured?.baseUrl ?? builtin?.baseUrl ?? "") ? "openai" : "other";
+  return isOpenAIHost(configured?.baseUrl ?? builtin?.baseUrl ?? "")
+    ? "openai"
+    : "other";
 }
 
 const instances = new Map<string, TranslationProvider>();
@@ -329,7 +341,11 @@ export function resolveProvider(
     }
     let apiKeyEnv = configured?.apiKeyEnv ?? builtin?.apiKeyEnv ?? "";
     // The default OpenAI key falls back to the conventional variable name.
-    if (name === "openai" && apiKeyEnv === "OPENAI_TRANSLATION_KEY" && !process.env[apiKeyEnv]) {
+    if (
+      name === "openai" &&
+      apiKeyEnv === "OPENAI_TRANSLATION_KEY" &&
+      !process.env[apiKeyEnv]
+    ) {
       apiKeyEnv = "OPENAI_API_KEY";
     }
     provider = new OpenAICompatibleProvider(name, baseUrl, apiKeyEnv);

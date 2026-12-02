@@ -278,7 +278,10 @@ export const MATCHED_FLORES_CODES: readonly string[] = Object.keys(FLORES_TAGS);
  * the locale names itself has to match ("pa-Arab" has no entry); a script
  * only inferred for it does not, so "ko" still finds Korean.
  */
-export function floresCode(locale: string, table: WeightTable = SHIPPED_WEIGHTS): string | null {
+export function floresCode(
+  locale: string,
+  table: WeightTable = SHIPPED_WEIGHTS,
+): string | null {
   let written: Intl.Locale;
   let full: Intl.Locale;
   try {
@@ -288,10 +291,12 @@ export function floresCode(locale: string, table: WeightTable = SHIPPED_WEIGHTS)
     return null;
   }
   const exact = full.script
-    ? ((full.region ? BY_TAG.get(`${full.language}-${full.script}-${full.region}`) : undefined) ??
-      BY_TAG.get(`${full.language}-${full.script}`))
+    ? ((full.region
+        ? BY_TAG.get(`${full.language}-${full.script}-${full.region}`)
+        : undefined) ?? BY_TAG.get(`${full.language}-${full.script}`))
     : undefined;
-  const code = exact ?? (written.script ? undefined : BY_TAG.get(full.language));
+  const code =
+    exact ?? (written.script ? undefined : BY_TAG.get(full.language));
   return code && table.languages[code] ? code : null;
 }
 
@@ -321,13 +326,19 @@ export function chooseTokenizer(
   for (const name of table.tokenizers) {
     if (table.models[name]?.includes(model)) return name;
   }
-  if (family === "anthropic" && table.tokenizers.includes(CLAUDE_TOKENIZER)) return CLAUDE_TOKENIZER;
-  if (family === "openai" && table.tokenizers.includes(OPENAI_TOKENIZER)) return OPENAI_TOKENIZER;
+  if (family === "anthropic" && table.tokenizers.includes(CLAUDE_TOKENIZER))
+    return CLAUDE_TOKENIZER;
+  if (family === "openai" && table.tokenizers.includes(OPENAI_TOKENIZER))
+    return OPENAI_TOKENIZER;
   return null;
 }
 
 /** Tokens per character of a FLORES-200 language on a tokenizer (null: their average). */
-function density(code: string, tokenizer: string | null, table: WeightTable): number {
+function density(
+  code: string,
+  tokenizer: string | null,
+  table: WeightTable,
+): number {
   const row = table.languages[code];
   if (tokenizer !== null) return row[1 + table.tokenizers.indexOf(tokenizer)];
   let sum = 0;
@@ -354,11 +365,15 @@ export interface ProjectSample {
 }
 
 /** Add up the messages of a manifest that a catalog already translates. */
-export function sampleProject(manifest: Manifest, catalog: Catalog): ProjectSample {
+export function sampleProject(
+  manifest: Manifest,
+  catalog: Catalog,
+): ProjectSample {
   const sample: ProjectSample = { sourceChars: 0, targetChars: 0 };
   for (const [hash, entry] of Object.entries(manifest)) {
     const translated = catalog[hash];
-    if (typeof translated !== "string" || !translated || !entry.message) continue;
+    if (typeof translated !== "string" || !translated || !entry.message)
+      continue;
     sample.sourceChars += entry.message.length;
     sample.targetChars += translated.length;
   }
@@ -394,7 +409,8 @@ export function languageWeight(
   let projectShare = 0;
   if (project && project.sourceChars > 0 && project.targetChars > 0) {
     const own = project.targetChars / project.sourceChars;
-    projectShare = project.sourceChars / (PROJECT_PARITY_CHARS + project.sourceChars);
+    projectShare =
+      project.sourceChars / (PROJECT_PARITY_CHARS + project.sourceChars);
     ratio = base * (1 - projectShare) + own * projectShare;
   }
 

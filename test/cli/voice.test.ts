@@ -1,6 +1,15 @@
 import fs from "fs";
 import path from "path";
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { wavFromPcm } from "../../src/cli/audio";
 import { writeCatalog, writeManifest } from "../../src/cli/catalog";
 import { audioFingerprint } from "../../src/cli/clip-store";
@@ -9,7 +18,12 @@ import { runVoice, type VoiceOptions } from "../../src/cli/voice";
 import { readVoiceManifest } from "../../src/cli/voice-catalog";
 import { splitSentences } from "../../src/shared/speech";
 import type { Manifest, VoiceEntry } from "../../src/shared/types";
-import { answerSignIn, mp3Ms, mp3Of, testServiceAccount } from "../helpers/google";
+import {
+  answerSignIn,
+  mp3Ms,
+  mp3Of,
+  testServiceAccount,
+} from "../helpers/google";
 import {
   clearRequests,
   installNetwork,
@@ -77,7 +91,11 @@ const CLICK = "Click next to begin.";
 const THANKS = "Thank you.";
 
 const MANIFEST: Manifest = {
-  h1: { message: `${WELCOME} ${CLICK}`, origins: ["src/a.tsx:2"], voice: "intro" },
+  h1: {
+    message: `${WELCOME} ${CLICK}`,
+    origins: ["src/a.tsx:2"],
+    voice: "intro",
+  },
   h2: { message: THANKS, origins: ["src/a.tsx:3"], voice: true },
   h3: { message: "Save", origins: ["src/a.tsx:4"] },
 };
@@ -128,7 +146,10 @@ function reconfigure(made: Made, voice: Record<string, unknown>): Made {
 }
 
 /** Run the command with its output captured instead of printed. */
-async function voiceRun(made: Made, options: VoiceOptions = { yes: true }): Promise<void> {
+async function voiceRun(
+  made: Made,
+  options: VoiceOptions = { yes: true },
+): Promise<void> {
   logs = [];
   vi.spyOn(console, "log").mockImplementation((line?: unknown) => {
     logs.push(String(line));
@@ -137,14 +158,26 @@ async function voiceRun(made: Made, options: VoiceOptions = { yes: true }): Prom
 }
 
 const logged = (fragment: string | RegExp) =>
-  logs.some((line) => (typeof fragment === "string" ? line.includes(fragment) : fragment.test(line)));
+  logs.some((line) =>
+    typeof fragment === "string"
+      ? line.includes(fragment)
+      : fragment.test(line),
+  );
 
 /** The "locale/variant hash: reason" lines the command prints for entries that failed. */
-const failures = () => logs.filter((line) => /^\s+[a-z]{2}-[A-Z]{2}\/\S+ \S+: /.test(line));
+const failures = () =>
+  logs.filter((line) => /^\s+[a-z]{2}-[A-Z]{2}\/\S+ \S+: /.test(line));
 
 /** A locale's generated audio for a message; undefined when there is none. */
-const entryOf = (made: Made, locale: string, hash: string, variant = "default"): VoiceEntry =>
-  readVoiceManifest(made.config, made.dir, locale).entries[hash]?.[variant] as VoiceEntry;
+const entryOf = (
+  made: Made,
+  locale: string,
+  hash: string,
+  variant = "default",
+): VoiceEntry =>
+  readVoiceManifest(made.config, made.dir, locale).entries[hash]?.[
+    variant
+  ] as VoiceEntry;
 
 const clipPath = (file: string) => `public/audio/i18n/${file}`;
 const clipBytes = (made: Made, file: string) =>
@@ -185,16 +218,24 @@ function google(options: GoogleOptions = {}) {
       audioConfig: { audioEncoding: string };
       enableTimePointing?: string[];
     };
-    const sentence = body.input.text ?? (body.input.ssml ?? "").replace(/<[^>]+>/g, "");
-    if (sentence === options.failText) return json({ error: { message: "Bad voice" } }, 400);
+    const sentence =
+      body.input.text ?? (body.input.ssml ?? "").replace(/<[^>]+>/g, "");
+    if (sentence === options.failText)
+      return json({ error: { message: "Bad voice" } }, 400);
     spoken.push(sentence);
     lastText = sentence;
     const audio =
       body.audioConfig.audioEncoding === "LINEAR16"
-        ? wavFromPcm({ sampleRate: 24000, channels: 1, samples: new Int16Array(12000) })
+        ? wavFromPcm({
+            sampleRate: 24000,
+            channels: 1,
+            samples: new Int16Array(12000),
+          })
         : mp3Of(framesFor(sentence, options.extraFrames));
     textBySize.set(audio.length, sentence);
-    const answer: Record<string, unknown> = { audioContent: audio.toString("base64") };
+    const answer: Record<string, unknown> = {
+      audioContent: audio.toString("base64"),
+    };
     if (body.enableTimePointing && options.marks !== false) {
       const count = (body.input.ssml ?? "").match(/<mark /g)?.length ?? 0;
       answer.timepoints = Array.from({ length: count }, (_unused, index) => ({
@@ -232,7 +273,10 @@ function google(options: GoogleOptions = {}) {
 
   respond("speech.googleapis.com", (request) => {
     if (options.rejectRecognition) {
-      return json({ error: { message: "Language not supported by this model" } }, 400);
+      return json(
+        { error: { message: "Language not supported by this model" } },
+        400,
+      );
     }
     const body = request.body as { content: string };
     const size = Buffer.from(body.content, "base64").length;
@@ -276,7 +320,9 @@ describe("before spending", () => {
   it("refuses a locale that has no voice", async () => {
     const made = project({ voices: NEURAL_EN });
     google();
-    await expect(voiceRun(made, { yes: true, locales: ["es-ES"] })).rejects.toThrow(
+    await expect(
+      voiceRun(made, { yes: true, locales: ["es-ES"] }),
+    ).rejects.toThrow(
       'locale "es-ES" has no voice in i18n.config.json (voice.voices)',
     );
   });
@@ -290,7 +336,9 @@ describe("before spending", () => {
   });
 
   it("prints the plan and the estimate, and makes no request, with --dry-run", async () => {
-    const made = project({ voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" } });
+    const made = project({
+      voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" },
+    });
     google();
     await voiceRun(made, { dryRun: true });
 
@@ -300,7 +348,9 @@ describe("before spending", () => {
     expect(logged(/es-ES\s+2 messages \/\s+3 clips/)).toBe(true);
     expect(logged("en-US-Neural2-F, MP3, word timing: marks")).toBe(true);
     // 104 characters at $16 per million.
-    expect(logged(/Estimate: 104 characters synthesized . \$0\.0017/)).toBe(true);
+    expect(logged(/Estimate: 104 characters synthesized . \$0\.0017/)).toBe(
+      true,
+    );
     expect(fileExists(made.dir, "i18n/voice/en-US.json")).toBe(false);
     expect(fileExists(made.dir, "public/audio")).toBe(false);
     expect(prompt.asked).toHaveLength(0);
@@ -312,11 +362,18 @@ describe("before spending", () => {
     await voiceRun(made, { dryRun: true });
     expect(logged("en-US-Chirp3-HD-Aoede, MP3, word timing: align")).toBe(true);
     // 54 characters at $30 per million, plus 3.6 s of recognition.
-    expect(logged(/Estimate: 54 characters synthesized \+ ~1 min aligned . \$0\.0026/)).toBe(true);
+    expect(
+      logged(
+        /Estimate: 54 characters synthesized \+ ~1 min aligned . \$0\.0026/,
+      ),
+    ).toBe(true);
   });
 
   it("names a speech model it has no price for", async () => {
-    const made = project({ model: "unpriced-tts", voices: { "en-US": "Kore" } });
+    const made = project({
+      model: "unpriced-tts",
+      voices: { "en-US": "Kore" },
+    });
     google();
     await voiceRun(made, { dryRun: true });
     expect(logged("Kore (unpriced-tts), MP3, word timing: align")).toBe(true);
@@ -345,7 +402,9 @@ describe("before spending", () => {
 
 describe("generating", () => {
   it("makes one clip per sentence, in every voiced locale", async () => {
-    const made = project({ voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" } });
+    const made = project({
+      voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" },
+    });
     const { spoken } = google();
     await voiceRun(made);
 
@@ -367,19 +426,33 @@ describe("generating", () => {
     ]) {
       expect(fileExists(made.dir, clipPath(file))).toBe(true);
     }
-    expect(logged(/Done: 4\/4 message voices generated . 104 characters . cost \$0\.0017/)).toBe(true);
+    expect(
+      logged(
+        /Done: 4\/4 message voices generated . 104 characters . cost \$0\.0017/,
+      ),
+    ).toBe(true);
     expect(process.exitCode).toBeUndefined();
   });
 
   it("asks for each locale's own voice and language", async () => {
-    const made = project({ voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" } });
+    const made = project({
+      voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" },
+    });
     google();
     await voiceRun(made);
     const voices = synthesized().map(
-      (request) => (request.body as { voice: { languageCode: string; name: string } }).voice,
+      (request) =>
+        (request.body as { voice: { languageCode: string; name: string } })
+          .voice,
     );
-    expect(voices[0]).toEqual({ languageCode: "en-US", name: "en-US-Neural2-F" });
-    expect(voices[3]).toEqual({ languageCode: "es-ES", name: "es-ES-Neural2-A" });
+    expect(voices[0]).toEqual({
+      languageCode: "en-US",
+      name: "en-US-Neural2-F",
+    });
+    expect(voices[3]).toEqual({
+      languageCode: "es-ES",
+      name: "es-ES-Neural2-A",
+    });
   });
 
   it("records each clip's file, text, duration and words in the audio catalog", async () => {
@@ -422,7 +495,11 @@ describe("generating", () => {
     const made = project({ voices: NEURAL_EN });
     google();
     await voiceRun(made);
-    expect(clipBytes(made, "en-US/h1-default-0.mp3").equals(mp3Of(framesFor(WELCOME)))).toBe(true);
+    expect(
+      clipBytes(made, "en-US/h1-default-0.mp3").equals(
+        mp3Of(framesFor(WELCOME)),
+      ),
+    ).toBe(true);
   });
 
   it("makes one clip of the whole message with clips set to message", async () => {
@@ -434,7 +511,9 @@ describe("generating", () => {
     expect(entry.clips).toHaveLength(1);
     expect(entry.clips[0].text).toBe(`${WELCOME} ${CLICK}`);
     expect(entry.clips[0].words).toHaveLength(8);
-    expect(fileExists(made.dir, clipPath("en-US/h1-default-1.mp3"))).toBe(false);
+    expect(fileExists(made.dir, clipPath("en-US/h1-default-1.mp3"))).toBe(
+      false,
+    );
   });
 
   it("keeps a title and the name after it in one clip", async () => {
@@ -451,10 +530,9 @@ describe("generating", () => {
     const { spoken } = google();
     await voiceRun(made);
     expect(spoken).toEqual(["Contact Dr. Smith today.", "Then call back."]);
-    expect(entryOf(made, "en-US", "h1").clips.map((clip) => clip.text)).toEqual([
-      "Contact Dr. Smith today.",
-      "Then call back.",
-    ]);
+    expect(entryOf(made, "en-US", "h1").clips.map((clip) => clip.text)).toEqual(
+      ["Contact Dr. Smith today.", "Then call back."],
+    );
   });
 
   it("keeps a title from the config with the name after it", async () => {
@@ -482,7 +560,11 @@ describe("generating", () => {
     const first = project({ voices: NEURAL_EN }, manifest);
     const { spoken } = google();
     await voiceRun(first);
-    expect(spoken).toEqual(["Contact Dr. Smith today.", "Then call back.", THANKS]);
+    expect(spoken).toEqual([
+      "Contact Dr. Smith today.",
+      "Then call back.",
+      THANKS,
+    ]);
     clearRequests();
     spoken.length = 0;
 
@@ -495,7 +577,9 @@ describe("generating", () => {
     await voiceRun(second);
     // Only the message with a title is voiced again; "Thank you." is left alone.
     expect(spoken).toEqual(engineCut);
-    expect(entryOf(second, "en-US", "h1").clips.map((clip) => clip.text)).toEqual(engineCut);
+    expect(
+      entryOf(second, "en-US", "h1").clips.map((clip) => clip.text),
+    ).toEqual(engineCut);
     expect(logged(/Done: 1\/1 message voices generated/)).toBe(true);
   });
 
@@ -508,18 +592,26 @@ describe("generating", () => {
     const { spoken } = google();
     await voiceRun(made);
     expect(spoken).not.toContain("Gracias.");
-    expect(logged(/1 message\(s\) skipped for missing translations .* run "glotforge translate" first/)).toBe(
-      true,
-    );
+    expect(
+      logged(
+        /1 message\(s\) skipped for missing translations .* run "glotforge translate" first/,
+      ),
+    ).toBe(true);
     expect(entryOf(made, "es-ES", "h2")).toBeUndefined();
     expect(logged(/Done: 3\/3 message voices generated/)).toBe(true);
   });
 
   it("keeps to the locales it is given", async () => {
-    const made = project({ voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" } });
+    const made = project({
+      voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" },
+    });
     const { spoken } = google();
     await voiceRun(made, { yes: true, locales: ["es-ES"] });
-    expect(spoken).toEqual(["Bienvenido al curso.", "Haz clic en siguiente.", "Gracias."]);
+    expect(spoken).toEqual([
+      "Bienvenido al curso.",
+      "Haz clic en siguiente.",
+      "Gracias.",
+    ]);
     expect(fileExists(made.dir, "i18n/voice/en-US.json")).toBe(false);
   });
 });
@@ -548,7 +640,9 @@ describe("word timing", () => {
     expect(entry.timing).toBe("align");
     expect(entry.clips[0].words).toEqual(WELCOME_WORDS);
     // 54 characters at $30 per million, plus the recognised audio.
-    expect(logged(/54 characters . 0\.1 min aligned . cost \$0\.0027/)).toBe(true);
+    expect(logged(/54 characters . 0\.1 min aligned . cost \$0\.0027/)).toBe(
+      true,
+    );
   });
 
   it("switches to alignment when a voice ignores the marks, and says so", async () => {
@@ -579,7 +673,11 @@ describe("word timing", () => {
     expect(entry.clips[0].durationMs).toBe(mp3Ms(framesFor(WELCOME)));
     // Asked once per message, then not again for its later sentences.
     expect(recognized()).toHaveLength(2);
-    expect(logged(/note: Speech-to-Text rejected en-US .* sentence-level timing only/)).toBe(true);
+    expect(
+      logged(
+        /note: Speech-to-Text rejected en-US .* sentence-level timing only/,
+      ),
+    ).toBe(true);
     expect(process.exitCode).toBeUndefined();
   });
 
@@ -587,7 +685,11 @@ describe("word timing", () => {
     const made = project({ voices: NEURAL_EN, wordTiming: "none" });
     google();
     await voiceRun(made);
-    expect(synthesized().map(inputOf)).toEqual([{ text: WELCOME }, { text: CLICK }, { text: THANKS }]);
+    expect(synthesized().map(inputOf)).toEqual([
+      { text: WELCOME },
+      { text: CLICK },
+      { text: THANKS },
+    ]);
     expect(recognized()).toHaveLength(0);
     expect(entryOf(made, "en-US", "h1").timing).toBe("sentence");
   });
@@ -662,7 +764,9 @@ describe("speech models", () => {
     const entry = entryOf(made, "en-US", "h1");
     expect(entry.clips[0].file).toBe("en-US/h1-default-0.wav");
     expect(entry.clips[0].durationMs).toBe(500);
-    expect(clipBytes(made, "en-US/h1-default-0.wav").toString("ascii", 0, 4)).toBe("RIFF");
+    expect(
+      clipBytes(made, "en-US/h1-default-0.wav").toString("ascii", 0, 4),
+    ).toBe("RIFF");
   });
 
   it("costs the run from the tokens the model reports", async () => {
@@ -677,13 +781,17 @@ describe("speech models", () => {
     const made = project({ ...model, speakingRate: 1.2 });
     google();
     await voiceRun(made);
-    expect(logged("note: gemini-3.8-flash-tts takes no speaking rate")).toBe(true);
+    expect(logged("note: gemini-3.8-flash-tts takes no speaking rate")).toBe(
+      true,
+    );
     expect(entryOf(made, "en-US", "h1").speakingRate).toBe(1.2);
   });
 });
 
 describe("variants", () => {
-  const two = { "en-US": { female: "en-US-Neural2-F", male: "en-US-Neural2-D" } };
+  const two = {
+    "en-US": { female: "en-US-Neural2-F", male: "en-US-Neural2-D" },
+  };
 
   it("generates and names every variant separately", async () => {
     const made = project({ voices: two });
@@ -700,7 +808,9 @@ describe("variants", () => {
     expect(fileExists(made.dir, clipPath("en-US/h1-male-0.mp3"))).toBe(true);
     // Two variants cost twice the characters.
     expect(synthesized()).toHaveLength(6);
-    expect(logged(/Done: 4\/4 message voices generated . 108 characters/)).toBe(true);
+    expect(logged(/Done: 4\/4 message voices generated . 108 characters/)).toBe(
+      true,
+    );
   });
 
   it("drops a variant removed from the config, files included, on the next generation", async () => {
@@ -708,24 +818,34 @@ describe("variants", () => {
     google();
     await voiceRun(first);
 
-    const second = reconfigure(first, { voices: { "en-US": { female: "en-US-Neural2-F" } } });
+    const second = reconfigure(first, {
+      voices: { "en-US": { female: "en-US-Neural2-F" } },
+    });
     await voiceRun(second, { yes: true, force: true });
 
     const manifest = readVoiceManifest(second.config, second.dir, "en-US");
     expect(manifest.variants).toEqual(["female"]);
     expect(Object.keys(manifest.entries.h1)).toEqual(["female"]);
-    expect(fileExists(second.dir, clipPath("en-US/h1-female-0.mp3"))).toBe(true);
+    expect(fileExists(second.dir, clipPath("en-US/h1-female-0.mp3"))).toBe(
+      true,
+    );
     expect(fileExists(second.dir, clipPath("en-US/h1-male-0.mp3"))).toBe(false);
     expect(fileExists(second.dir, clipPath("en-US/h2-male-0.mp3"))).toBe(false);
   });
 
   describe("removed from the config", () => {
     const femaleOnly = { "en-US": { female: "en-US-Neural2-F" } };
-    const maleClips = ["en-US/h1-male-0.mp3", "en-US/h1-male-1.mp3", "en-US/h2-male-0.mp3"];
+    const maleClips = [
+      "en-US/h1-male-0.mp3",
+      "en-US/h1-male-1.mp3",
+      "en-US/h2-male-0.mp3",
+    ];
 
     /** The audio catalog as it is on disk, not as the config would read it. */
     const onDisk = (made: Made) =>
-      JSON.parse(fs.readFileSync(path.join(made.dir, "i18n/voice/en-US.json"), "utf8")) as {
+      JSON.parse(
+        fs.readFileSync(path.join(made.dir, "i18n/voice/en-US.json"), "utf8"),
+      ) as {
         variants: string[];
         entries: Record<string, Record<string, unknown>>;
       };
@@ -739,32 +859,47 @@ describe("variants", () => {
     }
 
     it("is dropped from the catalog and its files, even when nothing needs generating", async () => {
-      const second = reconfigure(await twoVoicesGenerated(), { voices: femaleOnly });
+      const second = reconfigure(await twoVoicesGenerated(), {
+        voices: femaleOnly,
+      });
       await voiceRun(second);
 
       expect(requests).toHaveLength(0);
-      expect(logged("Removed en-US / male, which is no longer in the config (3 clip file(s))")).toBe(
-        true,
-      );
+      expect(
+        logged(
+          "Removed en-US / male, which is no longer in the config (3 clip file(s))",
+        ),
+      ).toBe(true);
       expect(logged("Nothing to generate")).toBe(true);
       // The catalog and the files change together.
       expect(onDisk(second).variants).toEqual(["female"]);
       expect(Object.keys(onDisk(second).entries.h1)).toEqual(["female"]);
       expect(Object.keys(onDisk(second).entries.h2)).toEqual(["female"]);
-      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(false);
-      expect(fileExists(second.dir, clipPath("en-US/h1-female-0.mp3"))).toBe(true);
+      for (const file of maleClips)
+        expect(fileExists(second.dir, clipPath(file))).toBe(false);
+      expect(fileExists(second.dir, clipPath("en-US/h1-female-0.mp3"))).toBe(
+        true,
+      );
     });
 
     it("is only reported by --dry-run, which changes nothing", async () => {
-      const second = reconfigure(await twoVoicesGenerated(), { voices: femaleOnly });
+      const second = reconfigure(await twoVoicesGenerated(), {
+        voices: femaleOnly,
+      });
       await voiceRun(second, { dryRun: true });
 
       expect(
-        logged("en-US / male is no longer in the config — its 3 clip file(s) would be removed"),
+        logged(
+          "en-US / male is no longer in the config — its 3 clip file(s) would be removed",
+        ),
       ).toBe(true);
       expect(onDisk(second).variants).toEqual(["female", "male"]);
-      expect(Object.keys(onDisk(second).entries.h1)).toEqual(["female", "male"]);
-      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(true);
+      expect(Object.keys(onDisk(second).entries.h1)).toEqual([
+        "female",
+        "male",
+      ]);
+      for (const file of maleClips)
+        expect(fileExists(second.dir, clipPath(file))).toBe(true);
     });
 
     it("is listed in the plan and left alone when the prompt is declined", async () => {
@@ -776,12 +911,15 @@ describe("variants", () => {
       await voiceRun(second, {});
 
       expect(
-        logged("en-US / male is no longer in the config — its 3 clip file(s) will be removed"),
+        logged(
+          "en-US / male is no longer in the config — its 3 clip file(s) will be removed",
+        ),
       ).toBe(true);
       expect(logged("nothing was generated or spent")).toBe(true);
       expect(requests).toHaveLength(0);
       expect(onDisk(second).variants).toEqual(["female", "male"]);
-      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(true);
+      for (const file of maleClips)
+        expect(fileExists(second.dir, clipPath(file))).toBe(true);
     });
 
     it("is removed once the prompt is accepted", async () => {
@@ -792,7 +930,8 @@ describe("variants", () => {
 
       expect(synthesized()).toHaveLength(3);
       expect(onDisk(second).variants).toEqual(["female"]);
-      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(false);
+      for (const file of maleClips)
+        expect(fileExists(second.dir, clipPath(file))).toBe(false);
     });
 
     it("leaves a --dry-run with work to do just as harmless", async () => {
@@ -802,10 +941,13 @@ describe("variants", () => {
       await voiceRun(second, { dryRun: true });
 
       expect(
-        logged("en-US / male is no longer in the config — its 3 clip file(s) would be removed"),
+        logged(
+          "en-US / male is no longer in the config — its 3 clip file(s) would be removed",
+        ),
       ).toBe(true);
       expect(requests).toHaveLength(0);
-      for (const file of maleClips) expect(fileExists(second.dir, clipPath(file))).toBe(true);
+      for (const file of maleClips)
+        expect(fileExists(second.dir, clipPath(file))).toBe(true);
     });
   });
 });
@@ -837,7 +979,9 @@ describe("what counts as stale", () => {
     await voiceRun(first);
     clearRequests();
 
-    const second = reconfigure(first, { voices: { "en-US": "en-US-Neural2-D" } });
+    const second = reconfigure(first, {
+      voices: { "en-US": "en-US-Neural2-D" },
+    });
     await voiceRun(second);
     expect(synthesized()).toHaveLength(3);
     expect(entryOf(second, "en-US", "h1").voice).toBe("en-US-Neural2-D");
@@ -853,19 +997,25 @@ describe("what counts as stale", () => {
     await voiceRun(second);
     expect(synthesized()).toHaveLength(3);
     expect(
-      (synthesized()[0].body as { audioConfig: Record<string, unknown> }).audioConfig,
+      (synthesized()[0].body as { audioConfig: Record<string, unknown> })
+        .audioConfig,
     ).toEqual({ audioEncoding: "MP3", speakingRate: 1.2 });
     expect(entryOf(second, "en-US", "h1").speakingRate).toBe(1.2);
   });
 
   it("regenerates only the message whose translation changed", async () => {
-    const made = project({ voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" } });
+    const made = project({
+      voices: { ...NEURAL_EN, "es-ES": "es-ES-Neural2-A" },
+    });
     const { spoken } = google();
     await voiceRun(made);
     clearRequests();
     spoken.length = 0;
 
-    writeCatalog(made.config, made.dir, "es-ES", { ...SPANISH, h2: "Muchas gracias." });
+    writeCatalog(made.config, made.dir, "es-ES", {
+      ...SPANISH,
+      h2: "Muchas gracias.",
+    });
     await voiceRun(made);
     expect(spoken).toEqual(["Muchas gracias."]);
     expect(entryOf(made, "es-ES", "h2").clips[0].text).toBe("Muchas gracias.");
@@ -878,13 +1028,20 @@ describe("what counts as stale", () => {
     await voiceRun(first);
     clearRequests();
 
-    const second = reconfigure(first, { voices: NEURAL_EN, format: "LINEAR16" });
+    const second = reconfigure(first, {
+      voices: NEURAL_EN,
+      format: "LINEAR16",
+    });
     await voiceRun(second);
     expect(synthesized()).toHaveLength(3);
     expect(entryOf(second, "en-US", "h1").format).toBe("LINEAR16");
     expect(entryOf(second, "en-US", "h1").clips[0].durationMs).toBe(500);
-    expect(fileExists(second.dir, clipPath("en-US/h1-default-0.wav"))).toBe(true);
-    expect(fileExists(second.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(false);
+    expect(fileExists(second.dir, clipPath("en-US/h1-default-0.wav"))).toBe(
+      true,
+    );
+    expect(fileExists(second.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(
+      false,
+    );
   });
 
   it("keeps the audio and only adds timing when just the timing setting changed", async () => {
@@ -903,7 +1060,9 @@ describe("what counts as stale", () => {
     const entry = entryOf(second, "en-US", "h1");
     expect(entry.timing).toBe("align");
     expect(entry.clips[0].words).toEqual(WELCOME_WORDS);
-    expect(clipBytes(second, "en-US/h1-default-0.mp3").equals(before)).toBe(true);
+    expect(clipBytes(second, "en-US/h1-default-0.mp3").equals(before)).toBe(
+      true,
+    );
   });
 
   it("synthesizes again when the timing needs marks, which only come with new audio", async () => {
@@ -927,14 +1086,18 @@ describe("failures", () => {
     await voiceRun(made);
 
     // h1 failed on its second sentence, so its first clip is removed again.
-    expect(fileExists(made.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(false);
+    expect(fileExists(made.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(
+      false,
+    );
     expect(entryOf(made, "en-US", "h1")).toBeUndefined();
     expect(entryOf(made, "en-US", "h2").clips[0].text).toBe(THANKS);
     expect(fileExists(made.dir, clipPath("en-US/h2-default-0.mp3"))).toBe(true);
     expect(logged(/Done: 1\/2 message voices generated/)).toBe(true);
     expect(logged("1 message(s) failed:")).toBe(true);
     expect(logged("en-US/default h1: Google API 400: Bad voice")).toBe(true);
-    expect(logged('Re-run "glotforge voice" to retry the failed messages.')).toBe(true);
+    expect(
+      logged('Re-run "glotforge voice" to retry the failed messages.'),
+    ).toBe(true);
     expect(process.exitCode).toBe(1);
   });
 
@@ -969,7 +1132,8 @@ describe("bucket storage", () => {
       const url = new URL(request.url);
       if (url.pathname.startsWith("/upload/")) {
         const body = Buffer.from(request.bytes ?? []);
-        const name = /"name":"([^"]+)"/.exec(body.toString("latin1"))?.[1] ?? "";
+        const name =
+          /"name":"([^"]+)"/.exec(body.toString("latin1"))?.[1] ?? "";
         objects.set(name, body);
         return json({ name });
       }
@@ -981,7 +1145,8 @@ describe("bucket storage", () => {
           .map((name) => ({ name }));
         return json({ items });
       }
-      if (!objects.has(object)) return json({ error: { message: "No such object" } }, 404);
+      if (!objects.has(object))
+        return json({ error: { message: "No such object" } }, 404);
       if (request.method === "DELETE") {
         objects.delete(object);
         return new Response(null, { status: 204 });
@@ -1033,13 +1198,19 @@ describe("bucket storage", () => {
     expect(entryOf(made, "en-US", "h1").clips[0].file).toBe(
       `en-US/h1-default-0.${fingerprintOf(WELCOME, 5)}.mp3`,
     );
-    expect(logged(/note: 3 replaced clip file\(s\) stay in gs:\/\/my-audio\/i18n/)).toBe(true);
+    expect(
+      logged(/note: 3 replaced clip file\(s\) stay in gs:\/\/my-audio\/i18n/),
+    ).toBe(true);
     expect(logged('"glotforge voice --prune" removes them')).toBe(true);
   });
 
   it("drops a removed variant from the catalog and leaves its files for --prune", async () => {
     const first = project(
-      bucketVoice({ voices: { "en-US": { female: "en-US-Neural2-F", male: "en-US-Neural2-D" } } }),
+      bucketVoice({
+        voices: {
+          "en-US": { female: "en-US-Neural2-F", male: "en-US-Neural2-D" },
+        },
+      }),
     );
     const objects = bucket();
     google();
@@ -1053,14 +1224,23 @@ describe("bucket storage", () => {
     );
     await voiceRun(second);
 
-    expect(logged("en-US / male is no longer in the config — dropped from the catalog")).toBe(true);
-    expect(logged('stay in gs://my-audio/i18n until "glotforge voice --prune"')).toBe(true);
+    expect(
+      logged(
+        "en-US / male is no longer in the config — dropped from the catalog",
+      ),
+    ).toBe(true);
+    expect(
+      logged('stay in gs://my-audio/i18n until "glotforge voice --prune"'),
+    ).toBe(true);
     // Nothing is deleted from a bucket by a run that generates nothing.
     expect(objects.size).toBe(6);
     expect(requests).toHaveLength(0);
     const catalog = JSON.parse(
       fs.readFileSync(path.join(second.dir, "i18n/voice/en-US.json"), "utf8"),
-    ) as { variants: string[]; entries: Record<string, Record<string, unknown>> };
+    ) as {
+      variants: string[];
+      entries: Record<string, Record<string, unknown>>;
+    };
     expect(catalog.variants).toEqual(["female"]);
     expect(Object.keys(catalog.entries.h1)).toEqual(["female"]);
   });
@@ -1087,7 +1267,11 @@ describe("bucket storage", () => {
     it("lists what no catalog records and deletes nothing with --dry-run", async () => {
       const { made, objects } = await staleBucket();
       await voiceRun(made, { prune: true, dryRun: true });
-      expect(logged("gs://my-audio/i18n: 3 clip file(s) are not recorded in any catalog.")).toBe(true);
+      expect(
+        logged(
+          "gs://my-audio/i18n: 3 clip file(s) are not recorded in any catalog.",
+        ),
+      ).toBe(true);
       expect(objects.size).toBe(7);
       expect(prompt.asked).toHaveLength(0);
     });
@@ -1110,7 +1294,9 @@ describe("bucket storage", () => {
       // The current clips and the file that is not a clip are untouched.
       expect(objects.size).toBe(4);
       expect(objects.has("i18n/en-US/notes.txt")).toBe(true);
-      expect(objects.has(`i18n/en-US/h1-default-0.${fingerprintOf(WELCOME, 5)}.mp3`)).toBe(true);
+      expect(
+        objects.has(`i18n/en-US/h1-default-0.${fingerprintOf(WELCOME, 5)}.mp3`),
+      ).toBe(true);
       expect(synthesized()).toHaveLength(0);
     });
 
@@ -1127,10 +1313,18 @@ describe("bucket storage", () => {
       const made = project({ voices: NEURAL_EN });
       google();
       await voiceRun(made);
-      writeFile(made.dir, clipPath("en-US/leftover-default-0.mp3"), "old audio");
+      writeFile(
+        made.dir,
+        clipPath("en-US/leftover-default-0.mp3"),
+        "old audio",
+      );
       await voiceRun(made, { prune: true, yes: true });
-      expect(fileExists(made.dir, clipPath("en-US/leftover-default-0.mp3"))).toBe(false);
-      expect(fileExists(made.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(true);
+      expect(
+        fileExists(made.dir, clipPath("en-US/leftover-default-0.mp3")),
+      ).toBe(false);
+      expect(fileExists(made.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(
+        true,
+      );
     });
   });
 
@@ -1156,22 +1350,30 @@ describe("bucket storage", () => {
         "i18n/en-US/h1-default-1.mp3",
         "i18n/en-US/h2-default-0.mp3",
       ]);
-      expect(logged("gs://my-audio/i18n: 0 clip(s) already there, 3 to upload from public/audio/i18n")).toBe(
-        true,
-      );
+      expect(
+        logged(
+          "gs://my-audio/i18n: 0 clip(s) already there, 3 to upload from public/audio/i18n",
+        ),
+      ).toBe(true);
       expect(logged("Uploaded 3 clip(s).")).toBe(true);
       // It copies; it does not generate, and it leaves the local files alone.
       expect(synthesized()).toHaveLength(0);
-      expect(fileExists(made.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(true);
+      expect(fileExists(made.dir, clipPath("en-US/h1-default-0.mp3"))).toBe(
+        true,
+      );
     });
 
     it("uploads nothing that is already there", async () => {
       const { made, objects } = await localThenBucket();
       await voiceRun(made, { sync: true });
-      const uploads = requests.filter((request) => request.url.includes("/upload/")).length;
+      const uploads = requests.filter((request) =>
+        request.url.includes("/upload/"),
+      ).length;
       await voiceRun(made, { sync: true });
       expect(logged("3 clip(s) already there, 0 to upload")).toBe(true);
-      expect(requests.filter((request) => request.url.includes("/upload/")).length).toBe(uploads);
+      expect(
+        requests.filter((request) => request.url.includes("/upload/")).length,
+      ).toBe(uploads);
       expect(objects.size).toBe(3);
     });
 

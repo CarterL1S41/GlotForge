@@ -27,11 +27,18 @@ describe("markedSsml", () => {
         { start: 0, end: 5 },
         { start: 6, end: 10 },
       ]),
-    ).toBe('<speak><mark name="w0"/>Click <mark name="w1"/>next<mark name="w2"/></speak>');
+    ).toBe(
+      '<speak><mark name="w0"/>Click <mark name="w1"/>next<mark name="w2"/></speak>',
+    );
   });
 
   it("keeps the text between and around the words", () => {
-    expect(markedSsml("  Hi  there  ", [{ start: 2, end: 4 }, { start: 6, end: 11 }])).toBe(
+    expect(
+      markedSsml("  Hi  there  ", [
+        { start: 2, end: 4 },
+        { start: 6, end: 11 },
+      ]),
+    ).toBe(
       '<speak>  <mark name="w0"/>Hi  <mark name="w1"/>there  <mark name="w2"/></speak>',
     );
   });
@@ -42,8 +49,10 @@ describe("markedSsml", () => {
         { start: 0, end: 3 },
         { start: 4, end: 7 },
       ]),
-    ).toBe('<speak><mark name="w0"/>A&amp;B <mark name="w1"/>&lt;C&gt;<mark name="w2"/></speak>');
-    expect(markedSsml("\"it's\"", [{ start: 0, end: 6 }])).toBe(
+    ).toBe(
+      '<speak><mark name="w0"/>A&amp;B <mark name="w1"/>&lt;C&gt;<mark name="w2"/></speak>',
+    );
+    expect(markedSsml('"it\'s"', [{ start: 0, end: 6 }])).toBe(
       '<speak><mark name="w0"/>&quot;it&apos;s&quot;<mark name="w1"/></speak>',
     );
   });
@@ -73,7 +82,9 @@ describe("pricePerMillionChars", () => {
 
   it("lets the config override or add a price, whatever the letter case", () => {
     expect(pricePerMillionChars("fr-FR-Neural2-A", { Neural2: 20 })).toBe(20);
-    expect(pricePerMillionChars("en-US-Chirp3-HD-Aoede", { "chirp3-hd": 25 })).toBe(25);
+    expect(
+      pricePerMillionChars("en-US-Chirp3-HD-Aoede", { "chirp3-hd": 25 }),
+    ).toBe(25);
     expect(pricePerMillionChars("en-US-Custom-A", { Custom: 7 })).toBe(7);
   });
 });
@@ -83,36 +94,48 @@ describe("pricePerMillionTokens", () => {
   const afterIntroEnds = new Date("2027-01-01T00:00:00Z");
 
   it("uses the introductory price until it ends", () => {
-    expect(pricePerMillionTokens("gemini-3.8-flash-tts", {}, beforeIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens("gemini-3.8-flash-tts", {}, beforeIntroEnds),
+    ).toEqual({
       input: 0.5,
       output: 9,
     });
-    expect(pricePerMillionTokens("gemini-3.8-flash-lite-tts", {}, beforeIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens("gemini-3.8-flash-lite-tts", {}, beforeIntroEnds),
+    ).toEqual({
       input: 0.5,
       output: 6,
     });
   });
 
   it("uses the list price from then on", () => {
-    expect(pricePerMillionTokens("gemini-3.8-flash-tts", {}, afterIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens("gemini-3.8-flash-tts", {}, afterIntroEnds),
+    ).toEqual({
       input: 1,
       output: 18,
     });
-    expect(pricePerMillionTokens("gemini-3.8-flash-lite-tts", {}, afterIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens("gemini-3.8-flash-lite-tts", {}, afterIntroEnds),
+    ).toEqual({
       input: 1,
       output: 12,
     });
   });
 
   it("matches the model name whatever the letter case", () => {
-    expect(pricePerMillionTokens("Gemini-3.8-Flash-TTS", {}, afterIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens("Gemini-3.8-Flash-TTS", {}, afterIntroEnds),
+    ).toEqual({
       input: 1,
       output: 18,
     });
   });
 
   it("has no price for a model it does not know", () => {
-    expect(pricePerMillionTokens("some-other-tts", {}, afterIntroEnds)).toBeNull();
+    expect(
+      pricePerMillionTokens("some-other-tts", {}, afterIntroEnds),
+    ).toBeNull();
   });
 
   it("lets the config override or add a price", () => {
@@ -120,11 +143,19 @@ describe("pricePerMillionTokens", () => {
       "gemini-3.8-flash-tts": { input: 2, output: 20 },
       "some-other-tts": { input: 3, output: 30 },
     };
-    expect(pricePerMillionTokens("gemini-3.8-flash-tts", configured, beforeIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens(
+        "gemini-3.8-flash-tts",
+        configured,
+        beforeIntroEnds,
+      ),
+    ).toEqual({
       input: 2,
       output: 20,
     });
-    expect(pricePerMillionTokens("some-other-tts", configured, afterIntroEnds)).toEqual({
+    expect(
+      pricePerMillionTokens("some-other-tts", configured, afterIntroEnds),
+    ).toEqual({
       input: 3,
       output: 30,
     });
@@ -152,27 +183,35 @@ describe("familyHonoursMarks", () => {
 
 describe("generateContentHost", () => {
   it("uses the global host by default", () => {
-    expect(generateContentHost(config({ endpoint: "", location: "global" }))).toBe(
-      "aiplatform.googleapis.com",
-    );
+    expect(
+      generateContentHost(config({ endpoint: "", location: "global" })),
+    ).toBe("aiplatform.googleapis.com");
   });
 
   it("uses the regional host for a region", () => {
-    expect(generateContentHost(config({ endpoint: "", location: "us-central1" }))).toBe(
-      "us-central1-aiplatform.googleapis.com",
-    );
+    expect(
+      generateContentHost(config({ endpoint: "", location: "us-central1" })),
+    ).toBe("us-central1-aiplatform.googleapis.com");
   });
 
   it("uses a configured endpoint over both", () => {
     expect(
-      generateContentHost(config({ endpoint: "speech.internal.example", location: "us-central1" })),
+      generateContentHost(
+        config({
+          endpoint: "speech.internal.example",
+          location: "us-central1",
+        }),
+      ),
     ).toBe("speech.internal.example");
   });
 });
 
 describe("resolveCredentials", () => {
   // Names nothing else sets, so the real environment is never read or changed.
-  const names = { credentialsEnv: "GLOTFORGE_TEST_CREDENTIALS", apiKeyEnv: "GLOTFORGE_TEST_KEY" };
+  const names = {
+    credentialsEnv: "GLOTFORGE_TEST_CREDENTIALS",
+    apiKeyEnv: "GLOTFORGE_TEST_KEY",
+  };
   const serviceAccount = JSON.stringify({
     client_email: "voice@example-project.iam.gserviceaccount.com",
     private_key: "not a real key",
@@ -201,7 +240,9 @@ describe("resolveCredentials", () => {
   it("uses an API key with the configured project", async () => {
     vi.stubEnv("GOOGLE_CLOUD_PROJECT", "");
     vi.stubEnv("GLOTFORGE_TEST_KEY", "key-123");
-    const creds = resolveCredentials(config({ ...names, project: "my-project" }));
+    const creds = resolveCredentials(
+      config({ ...names, project: "my-project" }),
+    );
     expect(creds.kind).toBe("api-key");
     expect(creds.project).toBe("my-project");
     expect(creds.apiKey).toBe("key-123");
@@ -211,7 +252,9 @@ describe("resolveCredentials", () => {
   it("takes the project from GOOGLE_CLOUD_PROJECT when the config names none", () => {
     vi.stubEnv("GOOGLE_CLOUD_PROJECT", "env-project");
     vi.stubEnv("GLOTFORGE_TEST_KEY", "key-123");
-    expect(resolveCredentials(config({ ...names, project: "" })).project).toBe("env-project");
+    expect(resolveCredentials(config({ ...names, project: "" })).project).toBe(
+      "env-project",
+    );
   });
 
   it("reads a service-account key given as JSON, with its project", () => {
@@ -226,13 +269,17 @@ describe("resolveCredentials", () => {
     vi.stubEnv("GOOGLE_CLOUD_PROJECT", "");
     vi.stubEnv("GLOTFORGE_TEST_CREDENTIALS", serviceAccount);
     vi.stubEnv("GLOTFORGE_TEST_KEY", "key-123");
-    expect(resolveCredentials(config({ ...names, project: "" })).kind).toBe("service-account");
+    expect(resolveCredentials(config({ ...names, project: "" })).kind).toBe(
+      "service-account",
+    );
   });
 
   it("prefers the configured project over the one in the key", () => {
     vi.stubEnv("GOOGLE_CLOUD_PROJECT", "");
     vi.stubEnv("GLOTFORGE_TEST_CREDENTIALS", serviceAccount);
-    expect(resolveCredentials(config({ ...names, project: "override" })).project).toBe("override");
+    expect(
+      resolveCredentials(config({ ...names, project: "override" })).project,
+    ).toBe("override");
   });
 
   it("explains a service-account key it cannot use", () => {

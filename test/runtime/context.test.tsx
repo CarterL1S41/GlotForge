@@ -1,4 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -61,7 +67,10 @@ function Probe() {
   );
 }
 
-function mount(props: Partial<I18nProviderProps> = {}, children: ReactNode = <Probe />) {
+function mount(
+  props: Partial<I18nProviderProps> = {},
+  children: ReactNode = <Probe />,
+) {
   return render(
     <I18nProvider locales={LOCALES} {...props}>
       {children}
@@ -84,7 +93,11 @@ describe("the first render", () => {
 
   it("does not load a catalog the server already passed", () => {
     const load = loadCatalog();
-    mount({ initialLocale: "es-ES", initialCatalog: CATALOGS["es-ES"], loadCatalog: load });
+    mount({
+      initialLocale: "es-ES",
+      initialCatalog: CATALOGS["es-ES"],
+      loadCatalog: load,
+    });
     expect(load).not.toHaveBeenCalled();
   });
 
@@ -171,9 +184,11 @@ describe("changing the locale", () => {
     expect(onLocaleChange).toHaveBeenCalledWith("es-ES");
     expect(document.cookie).toContain("glotforge_locale=es-ES");
     expect(window.localStorage.getItem("glotforge:locale")).toBe("es-ES");
-    expect(JSON.parse(window.localStorage.getItem("glotforge:catalog:es-ES") ?? "null")).toEqual(
-      CATALOGS["es-ES"],
-    );
+    expect(
+      JSON.parse(
+        window.localStorage.getItem("glotforge:catalog:es-ES") ?? "null",
+      ),
+    ).toEqual(CATALOGS["es-ES"]);
   });
 
   it("loads each locale once, however often it is chosen", async () => {
@@ -224,7 +239,10 @@ describe("changing the locale", () => {
 
 describe("the stored catalog", () => {
   it("is shown at once, then replaced by the fresh one", async () => {
-    window.localStorage.setItem("glotforge:catalog:es-ES", JSON.stringify({ [SAVE]: "Viejo" }));
+    window.localStorage.setItem(
+      "glotforge:catalog:es-ES",
+      JSON.stringify({ [SAVE]: "Viejo" }),
+    );
     const fresh = deferred<Catalog>();
     mount({ initialLocale: "es-ES", loadCatalog: () => fresh.promise });
 
@@ -236,9 +254,11 @@ describe("the stored catalog", () => {
       fresh.resolve(CATALOGS["es-ES"]);
     });
     expect(shown("hook")).toBe("Guardar");
-    expect(JSON.parse(window.localStorage.getItem("glotforge:catalog:es-ES") ?? "null")).toEqual(
-      CATALOGS["es-ES"],
-    );
+    expect(
+      JSON.parse(
+        window.localStorage.getItem("glotforge:catalog:es-ES") ?? "null",
+      ),
+    ).toEqual(CATALOGS["es-ES"]);
   });
 
   it("is ignored when it is not valid JSON", async () => {
@@ -256,7 +276,11 @@ describe("the <html> element", () => {
   });
 
   it("reads right to left for a right-to-left language, and back again", async () => {
-    mount({ initialLocale: "ar-SA", initialCatalog: CATALOGS["ar-SA"], loadCatalog: loadCatalog() });
+    mount({
+      initialLocale: "ar-SA",
+      initialCatalog: CATALOGS["ar-SA"],
+      loadCatalog: loadCatalog(),
+    });
     expect(document.documentElement.lang).toBe("ar-SA");
     expect(document.documentElement.dir).toBe("rtl");
     fireEvent.click(screen.getByText("en-US"));
@@ -285,7 +309,11 @@ describe("the <html> element", () => {
 
 describe("the hooks", () => {
   it("make the global t follow the provider", async () => {
-    mount({ initialLocale: "es-ES", initialCatalog: CATALOGS["es-ES"], loadCatalog: loadCatalog() });
+    mount({
+      initialLocale: "es-ES",
+      initialCatalog: CATALOGS["es-ES"],
+      loadCatalog: loadCatalog(),
+    });
     expect(globalT("Save")).toBe("Guardar");
     fireEvent.click(screen.getByText("fr-FR"));
     await waitFor(() => expect(globalT("Save")).toBe("Enregistrer"));
@@ -296,7 +324,9 @@ describe("the hooks", () => {
   it("format for the active locale", async () => {
     function Amount() {
       const { formatNumber, locale } = useFormat();
-      return <span data-testid="amount">{`${locale}: ${formatNumber(1234.5)}`}</span>;
+      return (
+        <span data-testid="amount">{`${locale}: ${formatNumber(1234.5)}`}</span>
+      );
     }
     mount(
       { initialLocale: "en-US", loadCatalog: loadCatalog() },
@@ -316,10 +346,16 @@ describe("the hooks", () => {
 
   it("refuse to work outside a provider, except the optional one", () => {
     vi.spyOn(console, "error").mockImplementation(() => undefined);
-    expect(() => render(<Probe />)).toThrow("useI18n must be used inside <I18nProvider>");
+    expect(() => render(<Probe />)).toThrow(
+      "useI18n must be used inside <I18nProvider>",
+    );
 
     function Optional() {
-      return <span data-testid="optional">{useI18nOptional() === null ? "none" : "some"}</span>;
+      return (
+        <span data-testid="optional">
+          {useI18nOptional() === null ? "none" : "some"}
+        </span>
+      );
     }
     render(<Optional />);
     expect(shown("optional")).toBe("none");
@@ -340,7 +376,11 @@ describe("audio catalogs", () => {
 
   it("are loaded for the active locale, the source locale included", async () => {
     const load = vi.fn(async (locale: string) => manifest(`intro-${locale}`));
-    mount({ initialLocale: "en-US", loadCatalog: loadCatalog(), loadVoiceManifest: load });
+    mount({
+      initialLocale: "en-US",
+      loadCatalog: loadCatalog(),
+      loadVoiceManifest: load,
+    });
 
     expect(shown("voice-status")).toBe("loading");
     await waitFor(() => expect(shown("voice-status")).toBe("ready"));

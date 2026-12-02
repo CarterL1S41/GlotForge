@@ -1,0 +1,65 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "ko-KR/dar1fx19k3-male-0.mp3",
+            "text": "안녕하세요, GlotForge입니다.",
+            "durationMs": 2328,
+            "words": [
+              {
+                "text": "안녕하세요,",
+                "startMs": 320,
+                "endMs": 1080
+              },
+              {
+                "text": "GlotForge입니다.",
+                "startMs": 1120,
+                "endMs": 2200
+              }
+            ]
+          }
+        ]
+      },
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "ko-KR/dar1fx19k3-female-0.mp3",
+            "text": "안녕하세요, GlotForge입니다.",
+            "durationMs": 2736,
+            "words": [
+              {
+                "text": "안녕하세요,",
+                "startMs": 320,
+                "endMs": 1240
+              },
+              {
+                "text": "GlotForge입니다.",
+                "startMs": 1360,
+                "endMs": 2640
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

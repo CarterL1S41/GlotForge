@@ -1,5 +1,13 @@
 import crypto from "crypto";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import {
   GoogleApiError,
   authorizedFetch,
@@ -11,7 +19,11 @@ import {
   type SynthesisRequest,
 } from "../../src/cli/google";
 import type { ResolvedConfig } from "../../src/shared/types";
-import { TOKEN_ADDRESS, answerSignIn, testServiceAccount } from "../helpers/google";
+import {
+  TOKEN_ADDRESS,
+  answerSignIn,
+  testServiceAccount,
+} from "../helpers/google";
 import {
   installNetwork,
   json,
@@ -69,7 +81,9 @@ function accountCredentials() {
   return resolveCredentials(config());
 }
 
-const synthesis = (overrides: Partial<SynthesisRequest> = {}): SynthesisRequest => ({
+const synthesis = (
+  overrides: Partial<SynthesisRequest> = {},
+): SynthesisRequest => ({
   text: "Click next",
   locale: "en-US",
   voice: "en-US-Neural2-F",
@@ -89,7 +103,8 @@ const sentBody = (index = 0) => requests[index].body as Record<string, unknown>;
 /* -------------------------------- sign-in -------------------------------- */
 
 describe("signing in with a service account", () => {
-  const decode = (part: string) => JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
+  const decode = (part: string) =>
+    JSON.parse(Buffer.from(part, "base64url").toString("utf8"));
 
   it("exchanges a signed assertion for a token", async () => {
     answerSignIn("token-abc");
@@ -107,7 +122,9 @@ describe("signing in with a service account", () => {
     expect(decode(header)).toEqual({ alg: "RS256", typ: "JWT" });
     const claimed = decode(claims);
     expect(claimed.iss).toBe(account.email);
-    expect(claimed.scope).toBe("https://www.googleapis.com/auth/cloud-platform");
+    expect(claimed.scope).toBe(
+      "https://www.googleapis.com/auth/cloud-platform",
+    );
     expect(claimed.aud).toBe(TOKEN_ADDRESS);
     expect(claimed.exp - claimed.iat).toBe(3600);
     expect(Math.abs(claimed.iat - Date.now() / 1000)).toBeLessThan(60);
@@ -152,14 +169,18 @@ describe("signing in with a service account", () => {
       "GLOTFORGE_TEST_SA",
       JSON.stringify({ ...key, token_uri: "https://sts.example.test/token" }),
     );
-    respond("sts.example.test", () => json({ access_token: "elsewhere", expires_in: 3600 }));
+    respond("sts.example.test", () =>
+      json({ access_token: "elsewhere", expires_in: 3600 }),
+    );
     const creds = resolveCredentials(config());
     expect(await creds.bearer()).toBe("elsewhere");
     expect(requests[0].url).toBe("https://sts.example.test/token");
   });
 
   it("explains a refused sign-in", async () => {
-    respond("oauth2.googleapis.com", () => text('{"error":"invalid_grant"}', 400, "Bad Request"));
+    respond("oauth2.googleapis.com", () =>
+      text('{"error":"invalid_grant"}', 400, "Bad Request"),
+    );
     await expect(accountCredentials().bearer()).rejects.toThrow(
       /service-account token exchange failed: 400 .*invalid_grant/,
     );
@@ -173,7 +194,9 @@ describe("signing in with a service account", () => {
     expect(sent.url).toBe(TTS);
     expect(sent.headers.authorization).toBe("Bearer token-abc");
     expect(sent.headers["x-goog-user-project"]).toBe("example-project");
-    expect(sent.headers["content-type"]).toBe("application/json; charset=utf-8");
+    expect(sent.headers["content-type"]).toBe(
+      "application/json; charset=utf-8",
+    );
   });
 });
 
@@ -236,7 +259,9 @@ describe("synthesize", () => {
   });
 
   it("reports no timepoints when the voice returned none", async () => {
-    const marked = synthesis({ markWords: [{ text: "Click", start: 0, end: 5 }] });
+    const marked = synthesis({
+      markWords: [{ text: "Click", start: 0, end: 5 }],
+    });
     respond("texttospeech", () => audioAnswer({ timepoints: [] }));
     expect((await synthesize(keyCredentials(), marked)).timepoints).toBeNull();
     resetNetwork();
@@ -246,8 +271,14 @@ describe("synthesize", () => {
 
   it("sends the speaking rate only when it is not 1", async () => {
     respond("texttospeech", () => audioAnswer());
-    await synthesize(keyCredentials(), synthesis({ speakingRate: 1.25, format: "LINEAR16" }));
-    expect(sentBody().audioConfig).toEqual({ audioEncoding: "LINEAR16", speakingRate: 1.25 });
+    await synthesize(
+      keyCredentials(),
+      synthesis({ speakingRate: 1.25, format: "LINEAR16" }),
+    );
+    expect(sentBody().audioConfig).toEqual({
+      audioEncoding: "LINEAR16",
+      speakingRate: 1.25,
+    });
   });
 
   it("names the speech model and sends the style as its prompt", async () => {
@@ -256,14 +287,27 @@ describe("synthesize", () => {
       keyCredentials(),
       synthesis({ voice: "Kore", model: "some-tts", style: "Warm and clear." }),
     );
-    expect(sentBody().input).toEqual({ text: "Click next", prompt: "Warm and clear." });
-    expect(sentBody().voice).toEqual({ languageCode: "en-US", name: "Kore", modelName: "some-tts" });
+    expect(sentBody().input).toEqual({
+      text: "Click next",
+      prompt: "Warm and clear.",
+    });
+    expect(sentBody().voice).toEqual({
+      languageCode: "en-US",
+      name: "Kore",
+      modelName: "some-tts",
+    });
   });
 
   it("sends no prompt without a style, or for a voice family", async () => {
     respond("texttospeech", () => audioAnswer());
-    await synthesize(keyCredentials(), synthesis({ voice: "Kore", model: "some-tts" }));
-    await synthesize(keyCredentials(), synthesis({ style: "Ignored for a family." }));
+    await synthesize(
+      keyCredentials(),
+      synthesis({ voice: "Kore", model: "some-tts" }),
+    );
+    await synthesize(
+      keyCredentials(),
+      synthesis({ style: "Ignored for a family." }),
+    );
     expect(sentBody(0).input).toEqual({ text: "Click next" });
     expect(sentBody(1).input).toEqual({ text: "Click next" });
   });
@@ -272,20 +316,36 @@ describe("synthesize", () => {
 /* ------------------------------ speech models ------------------------------ */
 
 describe("generateSpeech", () => {
-  const speech = { text: "Click next", voice: "Kore", model: "gemini-3.8-flash-tts", style: "" };
+  const speech = {
+    text: "Click next",
+    voice: "Kore",
+    model: "gemini-3.8-flash-tts",
+    style: "",
+  };
   const spoken = (extra: Record<string, unknown> = {}) =>
     json({
       candidates: [
         {
           content: {
-            parts: [{ inlineData: { mimeType: "audio/L16;rate=24000", data: AUDIO.toString("base64") } }],
+            parts: [
+              {
+                inlineData: {
+                  mimeType: "audio/L16;rate=24000",
+                  data: AUDIO.toString("base64"),
+                },
+              },
+            ],
           },
         },
       ],
       ...extra,
     });
   const silent = (finishReason?: string) =>
-    json({ candidates: [{ ...(finishReason ? { finishReason } : {}), content: { parts: [] } }] });
+    json({
+      candidates: [
+        { ...(finishReason ? { finishReason } : {}), content: { parts: [] } },
+      ],
+    });
 
   it("calls the model on the global host by default", async () => {
     respond("aiplatform", () => spoken());
@@ -299,7 +359,11 @@ describe("generateSpeech", () => {
   it("calls a region on its own host, or the endpoint the config names", async () => {
     respond("aiplatform", () => spoken());
     respond("speech.internal.example", () => spoken());
-    await generateSpeech(keyCredentials(), config({ location: "us-central1" }), speech);
+    await generateSpeech(
+      keyCredentials(),
+      config({ location: "us-central1" }),
+      speech,
+    );
     await generateSpeech(
       keyCredentials(),
       config({ location: "us-central1", endpoint: "speech.internal.example" }),
@@ -327,7 +391,10 @@ describe("generateSpeech", () => {
 
   it("sends the style with the text", async () => {
     respond("aiplatform", () => spoken());
-    await generateSpeech(keyCredentials(), config(), { ...speech, style: "Warm and clear." });
+    await generateSpeech(keyCredentials(), config(), {
+      ...speech,
+      style: "Warm and clear.",
+    });
     expect((sentBody().contents as { parts: unknown[] }[])[0].parts).toEqual([
       { text: "Click next", speechMetadata: { style: "Warm and clear." } },
     ]);
@@ -335,7 +402,9 @@ describe("generateSpeech", () => {
 
   it("returns the audio, its type and the tokens billed", async () => {
     respond("aiplatform", () =>
-      spoken({ usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 50 } }),
+      spoken({
+        usageMetadata: { promptTokenCount: 12, candidatesTokenCount: 50 },
+      }),
     );
     const result = await generateSpeech(keyCredentials(), config(), speech);
     expect(result.audio.equals(AUDIO)).toBe(true);
@@ -345,7 +414,9 @@ describe("generateSpeech", () => {
 
   it("reports no token counts when the answer has none", async () => {
     respond("aiplatform", () => spoken());
-    expect((await generateSpeech(keyCredentials(), config(), speech)).tokens).toBeUndefined();
+    expect(
+      (await generateSpeech(keyCredentials(), config(), speech)).tokens,
+    ).toBeUndefined();
   });
 
   it("asks again when the model answers without audio", async () => {
@@ -358,17 +429,19 @@ describe("generateSpeech", () => {
 
   it("gives up after three answers without audio, with the reason it was given", async () => {
     respond("aiplatform", () => silent("OTHER"));
-    await expect(generateSpeech(keyCredentials(), config(), speech)).rejects.toThrow(
-      "gemini-3.8-flash-tts: no audio in the response (OTHER)",
-    );
+    await expect(
+      generateSpeech(keyCredentials(), config(), speech),
+    ).rejects.toThrow("gemini-3.8-flash-tts: no audio in the response (OTHER)");
     expect(requests).toHaveLength(3);
   });
 
   it("reports a blocked text as a refusal, without asking again", async () => {
-    respond("aiplatform", () => json({ promptFeedback: { blockReason: "SAFETY" } }));
-    await expect(generateSpeech(keyCredentials(), config(), speech)).rejects.toThrow(
-      "the speech model refused the text (SAFETY)",
+    respond("aiplatform", () =>
+      json({ promptFeedback: { blockReason: "SAFETY" } }),
     );
+    await expect(
+      generateSpeech(keyCredentials(), config(), speech),
+    ).rejects.toThrow("the speech model refused the text (SAFETY)");
     expect(requests).toHaveLength(1);
   });
 });
@@ -402,7 +475,9 @@ describe("recognizeWords", () => {
       AUDIO,
       "en-US",
     );
-    expect(requests[0].url).toContain("https://europe-west4-speech.googleapis.com/v2/");
+    expect(requests[0].url).toContain(
+      "https://europe-west4-speech.googleapis.com/v2/",
+    );
     expect(requests[0].url).toContain("/locations/europe-west4/");
     expect((sentBody().config as { model: string }).model).toBe("long");
   });
@@ -426,7 +501,9 @@ describe("recognizeWords", () => {
         ],
       }),
     );
-    expect(await recognizeWords(keyCredentials(), config(), AUDIO, "en-US")).toEqual([
+    expect(
+      await recognizeWords(keyCredentials(), config(), AUDIO, "en-US"),
+    ).toEqual([
       { text: "welcome", startMs: 0, endMs: 400 },
       { text: "to", startMs: 400, endMs: 520 },
       // A word with no start offset starts at the beginning.
@@ -436,7 +513,9 @@ describe("recognizeWords", () => {
 
   it("returns nothing when nothing was heard", async () => {
     respond("speech.googleapis.com", () => json({}));
-    expect(await recognizeWords(keyCredentials(), config(), AUDIO, "en-US")).toEqual([]);
+    expect(
+      await recognizeWords(keyCredentials(), config(), AUDIO, "en-US"),
+    ).toEqual([]);
   });
 });
 
@@ -447,7 +526,9 @@ describe("when Google is busy or refuses", () => {
     vi.useFakeTimers();
     let asked = 0;
     respond("texttospeech", () =>
-      ++asked === 1 ? json({ error: { message: "Quota exceeded" } }, 429) : audioAnswer(),
+      ++asked === 1
+        ? json({ error: { message: "Quota exceeded" } }, 429)
+        : audioAnswer(),
     );
     const pending = synthesize(keyCredentials(), synthesis());
     await vi.advanceTimersByTimeAsync(1000);
@@ -457,9 +538,13 @@ describe("when Google is busy or refuses", () => {
 
   it("backs off longer each time, then gives up with Google's message", async () => {
     vi.useFakeTimers();
-    respond("texttospeech", () => json({ error: { message: "Backend unavailable" } }, 503));
+    respond("texttospeech", () =>
+      json({ error: { message: "Backend unavailable" } }, 503),
+    );
     const pending = synthesize(keyCredentials(), synthesis());
-    const failure = expect(pending).rejects.toThrow("Google API 503: Backend unavailable");
+    const failure = expect(pending).rejects.toThrow(
+      "Google API 503: Backend unavailable",
+    );
 
     await vi.advanceTimersByTimeAsync(999);
     expect(requests).toHaveLength(1);
@@ -473,11 +558,17 @@ describe("when Google is busy or refuses", () => {
   });
 
   it("does not retry a request Google rejected outright", async () => {
-    respond("texttospeech", () => json({ error: { message: "Voice not found" } }, 400));
-    const failure = await synthesize(keyCredentials(), synthesis()).catch((err: unknown) => err);
+    respond("texttospeech", () =>
+      json({ error: { message: "Voice not found" } }, 400),
+    );
+    const failure = await synthesize(keyCredentials(), synthesis()).catch(
+      (err: unknown) => err,
+    );
     expect(failure).toBeInstanceOf(GoogleApiError);
     expect((failure as GoogleApiError).status).toBe(400);
-    expect((failure as GoogleApiError).message).toBe("Google API 400: Voice not found");
+    expect((failure as GoogleApiError).message).toBe(
+      "Google API 400: Voice not found",
+    );
     expect(requests).toHaveLength(1);
   });
 
@@ -491,16 +582,28 @@ describe("when Google is busy or refuses", () => {
 
 describe("authorizedFetch", () => {
   it("returns the response as it came, so the caller decides what a 404 means", async () => {
-    respond("storage.example.test", () => json({ error: { message: "No such object" } }, 404));
-    const res = await authorizedFetch(keyCredentials(), "https://storage.example.test/o/a");
+    respond("storage.example.test", () =>
+      json({ error: { message: "No such object" } }, 404),
+    );
+    const res = await authorizedFetch(
+      keyCredentials(),
+      "https://storage.example.test/o/a",
+    );
     expect(res.status).toBe(404);
-    expect((await googleError(res)).message).toBe("Google API 404: No such object");
+    expect((await googleError(res)).message).toBe(
+      "Google API 404: No such object",
+    );
   });
 
   it("adds the key to an address that already has a query", async () => {
     respond("storage.example.test", () => json({}));
-    await authorizedFetch(keyCredentials(), "https://storage.example.test/o?fields=name");
-    expect(requests[0].url).toBe("https://storage.example.test/o?fields=name&key=key-123");
+    await authorizedFetch(
+      keyCredentials(),
+      "https://storage.example.test/o?fields=name",
+    );
+    expect(requests[0].url).toBe(
+      "https://storage.example.test/o?fields=name&key=key-123",
+    );
     expect(requests[0].method).toBe("GET");
   });
 
@@ -519,8 +622,13 @@ describe("authorizedFetch", () => {
   it("retries a 429 the same way", async () => {
     vi.useFakeTimers();
     let asked = 0;
-    respond("storage.example.test", () => (++asked === 1 ? json({}, 429) : json({ ok: true })));
-    const pending = authorizedFetch(keyCredentials(), "https://storage.example.test/o");
+    respond("storage.example.test", () =>
+      ++asked === 1 ? json({}, 429) : json({ ok: true }),
+    );
+    const pending = authorizedFetch(
+      keyCredentials(),
+      "https://storage.example.test/o",
+    );
     await vi.advanceTimersByTimeAsync(1000);
     expect((await pending).status).toBe(200);
     expect(requests).toHaveLength(2);

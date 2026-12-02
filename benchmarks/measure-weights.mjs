@@ -24,9 +24,11 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(HERE, "data");
 const DATASET_DIR = path.join(DATA_DIR, "flores200_dataset");
 const WEIGHTS_DIR = path.join(HERE, "weights");
-const DATASET_URL = "https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz";
+const DATASET_URL =
+  "https://dl.fbaipublicfiles.com/nllb/flores200_dataset.tar.gz";
 /** SHA-256 of the archive the weights were measured from. */
-const DATASET_SHA256 = "b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011f6";
+const DATASET_SHA256 =
+  "b8b0b76783024b85797e5cc75064eb83fc5288b41e9654dabc7be6ae944011f6";
 const SOURCE = "FLORES-200, dev + devtest";
 const SPLITS = [
   { dir: "dev", suffix: ".dev", sentences: 997 },
@@ -36,7 +38,13 @@ const SPLITS = [
 const CHUNK = 250;
 /** Counting requests in flight at once. */
 const PARALLEL = 4;
-const PROBE_LANGUAGES = ["eng_Latn", "spa_Latn", "zho_Hans", "amh_Ethi", "kor_Hang"];
+const PROBE_LANGUAGES = [
+  "eng_Latn",
+  "spa_Latn",
+  "zho_Hans",
+  "amh_Ethi",
+  "kor_Hang",
+];
 const PROBE_SENTENCES = 100;
 
 const require = createRequire(import.meta.url);
@@ -44,7 +52,9 @@ const require = createRequire(import.meta.url);
 /* --------------------------------- dataset --------------------------------- */
 
 function datasetPresent() {
-  return SPLITS.every((split) => fs.existsSync(path.join(DATASET_DIR, split.dir)));
+  return SPLITS.every((split) =>
+    fs.existsSync(path.join(DATASET_DIR, split.dir)),
+  );
 }
 
 /** Write the files of a tar archive that sit under `flores200_dataset/`. */
@@ -55,7 +65,10 @@ function extractTar(archive) {
     const header = archive.subarray(offset, offset + 512);
     if (header.every((byte) => byte === 0)) break;
     const field = (start, length) =>
-      header.subarray(start, start + length).toString("utf8").replace(/\0.*$/s, "");
+      header
+        .subarray(start, start + length)
+        .toString("utf8")
+        .replace(/\0.*$/s, "");
     const prefix = field(345, 155);
     const name = (prefix ? `${prefix}/` : "") + field(0, 100);
     const size = parseInt(field(124, 12).trim() || "0", 8);
@@ -78,10 +91,13 @@ function extractTar(archive) {
 
 async function ensureDataset() {
   if (datasetPresent()) return;
-  console.log(`FLORES-200 is not in ${path.relative(process.cwd(), DATASET_DIR)}. Downloading it from`);
+  console.log(
+    `FLORES-200 is not in ${path.relative(process.cwd(), DATASET_DIR)}. Downloading it from`,
+  );
   console.log(`  ${DATASET_URL}`);
   const res = await fetch(DATASET_URL);
-  if (!res.ok) throw new Error(`download failed: ${res.status} ${res.statusText}`);
+  if (!res.ok)
+    throw new Error(`download failed: ${res.status} ${res.statusText}`);
   const packed = Buffer.from(await res.arrayBuffer());
   const sha256 = crypto.createHash("sha256").update(packed).digest("hex");
   if (sha256 !== DATASET_SHA256) {
@@ -93,7 +109,9 @@ async function ensureDataset() {
   }
   const files = extractTar(zlib.gunzipSync(packed));
   if (!datasetPresent()) {
-    throw new Error("the archive did not contain flores200_dataset/dev and /devtest");
+    throw new Error(
+      "the archive did not contain flores200_dataset/dev and /devtest",
+    );
   }
   console.log(`Unpacked ${files} files.\n`);
 }
@@ -115,7 +133,9 @@ function sentencesOf(code) {
     const lines = fs.readFileSync(file, "utf8").replace(/\r/g, "").split("\n");
     while (lines.length && lines[lines.length - 1] === "") lines.pop();
     if (lines.length !== split.sentences) {
-      throw new Error(`${code}: ${split.dir} has ${lines.length} sentences, expected ${split.sentences}`);
+      throw new Error(
+        `${code}: ${split.dir} has ${lines.length} sentences, expected ${split.sentences}`,
+      );
     }
     all.push(...lines);
   }
@@ -145,7 +165,9 @@ async function patiently(run) {
 function builtFile(relative) {
   const file = path.join(HERE, "..", "dist", relative);
   if (!fs.existsSync(file)) {
-    throw new Error(`${path.relative(process.cwd(), file)} is missing. Run "npm run build" first.`);
+    throw new Error(
+      `${path.relative(process.cwd(), file)} is missing. Run "npm run build" first.`,
+    );
   }
   return require(file);
 }
@@ -157,13 +179,16 @@ function builtFile(relative) {
  */
 const PROVIDERS = {
   claude: {
-    describe: "Anthropic's token-counting endpoint (ANTHROPIC_TRANSLATION_KEY or ANTHROPIC_API_KEY)",
+    describe:
+      "Anthropic's token-counting endpoint (ANTHROPIC_TRANSLATION_KEY or ANTHROPIC_API_KEY)",
     defaultName: (model) => model,
     models: () => Object.keys(builtFile("cli/models.js").MODELS),
     async counter(model) {
       const { default: Anthropic } = await import("@anthropic-ai/sdk");
-      const apiKey = process.env.ANTHROPIC_TRANSLATION_KEY ?? process.env.ANTHROPIC_API_KEY;
-      if (!apiKey) throw new Error("set ANTHROPIC_TRANSLATION_KEY or ANTHROPIC_API_KEY");
+      const apiKey =
+        process.env.ANTHROPIC_TRANSLATION_KEY ?? process.env.ANTHROPIC_API_KEY;
+      if (!apiKey)
+        throw new Error("set ANTHROPIC_TRANSLATION_KEY or ANTHROPIC_API_KEY");
       const client = new Anthropic({ apiKey, maxRetries: 0 });
       return async (text) => {
         const counted = await client.messages.countTokens({
@@ -176,7 +201,8 @@ const PROVIDERS = {
   },
 
   openai: {
-    describe: "OpenAI's published tokenizer, run on this machine (no key, no network)",
+    describe:
+      "OpenAI's published tokenizer, run on this machine (no key, no network)",
     defaultName: (model) => model,
     models: () => ["o200k_base"],
     async counter(model) {
@@ -184,7 +210,9 @@ const PROVIDERS = {
       try {
         library = await import("js-tiktoken");
       } catch {
-        throw new Error('js-tiktoken is not installed. Run "npm install -D js-tiktoken".');
+        throw new Error(
+          'js-tiktoken is not installed. Run "npm install -D js-tiktoken".',
+        );
       }
       const encoding = library.getEncoding(model);
       return async (text) => encoding.encode(text, [], []).length;
@@ -192,7 +220,8 @@ const PROVIDERS = {
   },
 
   gemini: {
-    describe: "Vertex AI's countTokens call (GOOGLE_APPLICATION_CREDENTIALS, a service-account key)",
+    describe:
+      "Vertex AI's countTokens call (GOOGLE_APPLICATION_CREDENTIALS, a service-account key)",
     defaultName: (model) => model,
     models: () => ["gemini-3.8-flash"],
     async counter(model) {
@@ -213,11 +242,14 @@ const PROVIDERS = {
         const res = await google.authorizedFetch(creds, url, {
           method: "POST",
           headers: { "Content-Type": "application/json; charset=utf-8" },
-          body: JSON.stringify({ contents: [{ role: "user", parts: [{ text }] }] }),
+          body: JSON.stringify({
+            contents: [{ role: "user", parts: [{ text }] }],
+          }),
         });
         if (!res.ok) throw await google.googleError(res);
         const data = await res.json();
-        if (typeof data.totalTokens !== "number") throw new Error("no totalTokens in the answer");
+        if (typeof data.totalTokens !== "number")
+          throw new Error("no totalTokens in the answer");
         return data.totalTokens;
       };
     },
@@ -271,9 +303,20 @@ async function runLengths() {
   });
   const english = languages.eng_Latn.chars;
   const ratio = (code) => (languages[code].chars / english).toFixed(3);
-  console.log(`Wrote ${path.relative(process.cwd(), file)}: ${Object.keys(languages).length} languages.`);
+  console.log(
+    `Wrote ${path.relative(process.cwd(), file)}: ${Object.keys(languages).length} languages.`,
+  );
   console.log("Length against English, for a quick look:");
-  for (const code of ["spa_Latn", "deu_Latn", "fra_Latn", "zho_Hans", "jpn_Jpan", "kor_Hang", "amh_Ethi", "yor_Latn"]) {
+  for (const code of [
+    "spa_Latn",
+    "deu_Latn",
+    "fra_Latn",
+    "zho_Hans",
+    "jpn_Jpan",
+    "kor_Hang",
+    "amh_Ethi",
+    "yor_Latn",
+  ]) {
     if (languages[code]) console.log(`  ${code}  ${ratio(code)}`);
   }
 }
@@ -295,12 +338,20 @@ async function runProbe(provider, flags) {
       const overhead = await measureOverhead(count);
       const tokens = [];
       for (const sample of samples) {
-        tokens.push((await countSentences(count, overhead, sample.sentences)).tokens);
+        tokens.push(
+          (await countSentences(count, overhead, sample.sentences)).tokens,
+        );
       }
       rows.push({ model, overhead, tokens });
-      console.log(`  ${model.padEnd(24)} ${tokens.map((n) => String(n).padStart(7)).join("")}   overhead ${overhead}`);
+      console.log(
+        `  ${model.padEnd(24)} ${tokens.map((n) => String(n).padStart(7)).join("")}   overhead ${overhead}`,
+      );
     } catch (err) {
-      console.log(`  ${model.padEnd(24)} failed: ${String(err?.message ?? err).replace(/\s+/g, " ").slice(0, 160)}`);
+      console.log(
+        `  ${model.padEnd(24)} failed: ${String(err?.message ?? err)
+          .replace(/\s+/g, " ")
+          .slice(0, 160)}`,
+      );
     }
   }
   const groups = new Map();
@@ -308,7 +359,9 @@ async function runProbe(provider, flags) {
     const key = row.tokens.join(",");
     groups.set(key, [...(groups.get(key) ?? []), row.model]);
   }
-  console.log(`\n${groups.size} distinct tokenizer(s) among the models that answered:`);
+  console.log(
+    `\n${groups.size} distinct tokenizer(s) among the models that answered:`,
+  );
   for (const members of groups.values()) console.log(`  ${members.join(", ")}`);
 }
 
@@ -322,9 +375,13 @@ async function runDensity(providerName, provider, flags) {
 
   const codes = flags.only?.length ? flags.only : languageCodes();
   const existing =
-    !flags.force && fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : null;
+    !flags.force && fs.existsSync(file)
+      ? JSON.parse(fs.readFileSync(file, "utf8"))
+      : null;
   const reusable =
-    existing && existing.countedWith === model && existing.script === SCRIPT_VERSION
+    existing &&
+    existing.countedWith === model &&
+    existing.script === SCRIPT_VERSION
       ? existing.languages
       : {};
   const result = {
@@ -342,7 +399,9 @@ async function runDensity(providerName, provider, flags) {
     languages: { ...reusable },
   };
 
-  console.log(`Counting ${codes.length} language(s) with ${model} (overhead ${overhead} tokens per request).`);
+  console.log(
+    `Counting ${codes.length} language(s) with ${model} (overhead ${overhead} tokens per request).`,
+  );
   const failed = [];
   let done = 0;
   for (const code of codes) {
@@ -350,12 +409,15 @@ async function runDensity(providerName, provider, flags) {
     if (result.languages[code]) continue;
     const sentences = sentencesOf(code);
     const chunks = [];
-    for (let i = 0; i < sentences.length; i += CHUNK) chunks.push(sentences.slice(i, i + CHUNK));
+    for (let i = 0; i < sentences.length; i += CHUNK)
+      chunks.push(sentences.slice(i, i + CHUNK));
     try {
       const totals = { chars: 0, tokens: 0 };
       for (let i = 0; i < chunks.length; i += PARALLEL) {
         const counted = await Promise.all(
-          chunks.slice(i, i + PARALLEL).map((chunk) => countSentences(count, overhead, chunk)),
+          chunks
+            .slice(i, i + PARALLEL)
+            .map((chunk) => countSentences(count, overhead, chunk)),
         );
         for (const part of counted) {
           totals.chars += part.chars;
@@ -369,13 +431,23 @@ async function runDensity(providerName, provider, flags) {
       );
     } catch (err) {
       failed.push(code);
-      console.log(`  ${String(done).padStart(3)}/${codes.length}  ${code}  failed: ${String(err?.message ?? err).replace(/\s+/g, " ").slice(0, 160)}`);
+      console.log(
+        `  ${String(done).padStart(3)}/${codes.length}  ${code}  failed: ${String(
+          err?.message ?? err,
+        )
+          .replace(/\s+/g, " ")
+          .slice(0, 160)}`,
+      );
     }
   }
   writeJson(file, { ...result, languages: sorted(result.languages) });
-  console.log(`\nWrote ${path.relative(process.cwd(), file)}: ${Object.keys(result.languages).length} languages.`);
+  console.log(
+    `\nWrote ${path.relative(process.cwd(), file)}: ${Object.keys(result.languages).length} languages.`,
+  );
   if (failed.length) {
-    console.log(`${failed.length} failed (${failed.join(", ")}). Run the same command again to fill them in.`);
+    console.log(
+      `${failed.length} failed (${failed.join(", ")}). Run the same command again to fill them in.`,
+    );
     process.exitCode = 1;
   }
 }
@@ -385,7 +457,8 @@ async function runDensity(providerName, provider, flags) {
  * files. Nothing is measured here.
  */
 function runPack() {
-  const read = (name) => JSON.parse(fs.readFileSync(path.join(WEIGHTS_DIR, name), "utf8"));
+  const read = (name) =>
+    JSON.parse(fs.readFileSync(path.join(WEIGHTS_DIR, name), "utf8"));
   const lengths = read("lengths.json");
   const codes = Object.keys(lengths.languages).sort();
   const tokenizers = fs
@@ -393,11 +466,14 @@ function runPack() {
     .filter((name) => name.endsWith(".json") && name !== "lengths.json")
     .sort()
     .map(read);
-  if (!tokenizers.length) throw new Error("no tokenizer has been measured yet: run density first");
+  if (!tokenizers.length)
+    throw new Error("no tokenizer has been measured yet: run density first");
   for (const tokenizer of tokenizers) {
     const missing = codes.filter((code) => !tokenizer.languages[code]);
     if (missing.length) {
-      throw new Error(`${tokenizer.tokenizer} is missing ${missing.length} language(s): ${missing.slice(0, 5).join(", ")}`);
+      throw new Error(
+        `${tokenizer.tokenizer} is missing ${missing.length} language(s): ${missing.slice(0, 5).join(", ")}`,
+      );
     }
   }
   const row = (code) => [
@@ -418,7 +494,9 @@ function runPack() {
     "",
     "/** The models known to use each tokenizer. */",
     "export const TOKENIZER_MODELS: Readonly<Record<string, readonly string[]>> = {",
-    ...tokenizers.map((t) => `  ${JSON.stringify(t.tokenizer)}: ${JSON.stringify(t.models)},`),
+    ...tokenizers.map(
+      (t) => `  ${JSON.stringify(t.tokenizer)}: ${JSON.stringify(t.models)},`,
+    ),
     "};",
     "",
     "/**",
@@ -438,7 +516,9 @@ function runPack() {
 }
 
 function sorted(record) {
-  return Object.fromEntries(Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+  return Object.fromEntries(
+    Object.entries(record).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+  );
 }
 
 /* ----------------------------------- main ----------------------------------- */
@@ -473,7 +553,8 @@ function parseFlags(argv) {
     if (!arg.startsWith("--")) continue;
     const name = arg.slice(2);
     if (name === "force") flags.force = true;
-    else if (name === "models" || name === "only" || name === "covers") flags[name] = (argv[++i] ?? "").split(",").filter(Boolean);
+    else if (name === "models" || name === "only" || name === "covers")
+      flags[name] = (argv[++i] ?? "").split(",").filter(Boolean);
     else flags[name] = argv[++i];
   }
   return flags;
@@ -487,9 +568,13 @@ async function main() {
   if (command === "probe" || command === "density") {
     const provider = PROVIDERS[flags.provider];
     if (!provider) {
-      throw new Error(`--provider must be one of: ${Object.keys(PROVIDERS).join(", ")}`);
+      throw new Error(
+        `--provider must be one of: ${Object.keys(PROVIDERS).join(", ")}`,
+      );
     }
-    return command === "probe" ? runProbe(provider, flags) : runDensity(flags.provider, provider, flags);
+    return command === "probe"
+      ? runProbe(provider, flags)
+      : runDensity(flags.provider, provider, flags);
   }
   console.log(HELP);
 }

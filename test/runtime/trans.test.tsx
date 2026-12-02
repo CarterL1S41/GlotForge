@@ -6,7 +6,11 @@ import { pseudoize } from "../../src/runtime/pseudo";
 import { Plural, Trans } from "../../src/runtime/trans";
 import { hashMessage } from "../../src/shared/hash";
 import { parseMessage } from "../../src/shared/message";
-import { plainTextOf, splitSentences, splitWords } from "../../src/shared/speech";
+import {
+  plainTextOf,
+  splitSentences,
+  splitWords,
+} from "../../src/shared/speech";
 import type { Catalog, VoiceManifest } from "../../src/shared/types";
 import { resetBrowser } from "../helpers/browser";
 
@@ -24,7 +28,11 @@ const LOCALES = ["en-US", "es-ES", "ru-RU", "ja-JP"];
 /** Render inside a provider already holding a locale and its catalog. */
 function renderIn(locale: string, catalog: Catalog | null, ui: ReactNode) {
   return render(
-    <I18nProvider locales={LOCALES} initialLocale={locale} initialCatalog={catalog}>
+    <I18nProvider
+      locales={LOCALES}
+      initialLocale={locale}
+      initialCatalog={catalog}
+    >
       {ui}
     </I18nProvider>,
   );
@@ -37,7 +45,11 @@ describe("<Trans>", () => {
   });
 
   it("renders the source text in the source locale", () => {
-    const { container } = renderIn("en-US", null, <Trans>Save your changes</Trans>);
+    const { container } = renderIn(
+      "en-US",
+      null,
+      <Trans>Save your changes</Trans>,
+    );
     expect(container.innerHTML).toBe("Save your changes");
   });
 
@@ -45,7 +57,11 @@ describe("<Trans>", () => {
     const { container } = renderIn(
       "es-ES",
       { k1: "Hola <bold>{name}</bold>" },
-      <Trans id="k1" message={"Hello <bold>{name}</bold>"} values={{ name: "Ana" }}>
+      <Trans
+        id="k1"
+        message={"Hello <bold>{name}</bold>"}
+        values={{ name: "Ana" }}
+      >
         Hello <b>{"Ana"}</b>
       </Trans>,
     );
@@ -56,7 +72,11 @@ describe("<Trans>", () => {
     const { container } = renderIn(
       "es-ES",
       {},
-      <Trans id="k1" message={"Hello <bold>{name}</bold>"} values={{ name: "Ana" }}>
+      <Trans
+        id="k1"
+        message={"Hello <bold>{name}</bold>"}
+        values={{ name: "Ana" }}
+      >
         Hello <b>{"Ana"}</b>
       </Trans>,
     );
@@ -65,7 +85,9 @@ describe("<Trans>", () => {
 
   it("puts translated words back into the app's own elements, props and handlers intact", () => {
     // Cancel the navigation: only the handler firing matters here.
-    const onClick = vi.fn((event: { preventDefault(): void }) => event.preventDefault());
+    const onClick = vi.fn((event: { preventDefault(): void }) =>
+      event.preventDefault(),
+    );
     const { container } = renderIn(
       "es-ES",
       { k1: "Hoy, contacta con <link>nuestro equipo</link>." },
@@ -105,7 +127,9 @@ describe("<Trans>", () => {
         <a href="/1">one</a> and <a href="/2">two</a>
       </Trans>,
     );
-    expect(container.innerHTML).toBe('<a href="/2">dos</a> y <a href="/1">uno</a>');
+    expect(container.innerHTML).toBe(
+      '<a href="/2">dos</a> y <a href="/1">uno</a>',
+    );
   });
 
   it("keeps the words of a tag the translation renamed, without the element", () => {
@@ -158,7 +182,10 @@ describe("<Trans> without the loader", () => {
   it("builds the same message the extractor does for inline elements", () => {
     const { container } = renderIn(
       "es-ES",
-      { [hashMessage("Read <bold>this</bold> first")]: "Lee <bold>esto</bold> primero" },
+      {
+        [hashMessage("Read <bold>this</bold> first")]:
+          "Lee <bold>esto</bold> primero",
+      },
       <Trans>
         Read <b>this</b> first
       </Trans>,
@@ -169,22 +196,25 @@ describe("<Trans> without the loader", () => {
   it("builds the same message the extractor does for text written across lines", () => {
     const { container } = renderIn(
       "es-ES",
-      { [hashMessage("Save your changes before leaving.")]: "Guarda los cambios antes de salir." },
-      <Trans>
-        Save your changes
-        before leaving.
-      </Trans>,
+      {
+        [hashMessage("Save your changes before leaving.")]:
+          "Guarda los cambios antes de salir.",
+      },
+      <Trans>Save your changes before leaving.</Trans>,
     );
     expect(container.innerHTML).toBe("Guarda los cambios antes de salir.");
   });
 
   it("uses the context in the hash", () => {
     const catalog = { [hashMessage("Post", "verb")]: "Publicar" };
-    expect(renderIn("es-ES", catalog, <Trans context="verb">Post</Trans>).container.innerHTML).toBe(
-      "Publicar",
-    );
+    expect(
+      renderIn("es-ES", catalog, <Trans context="verb">Post</Trans>).container
+        .innerHTML,
+    ).toBe("Publicar");
     resetBrowser();
-    expect(renderIn("es-ES", catalog, <Trans>Post</Trans>).container.innerHTML).toBe("Post");
+    expect(
+      renderIn("es-ES", catalog, <Trans>Post</Trans>).container.innerHTML,
+    ).toBe("Post");
   });
 
   it("renders the source and warns once when the text holds a value it cannot name", () => {
@@ -195,7 +225,9 @@ describe("<Trans> without the loader", () => {
     const second = renderIn("es-ES", {}, <Trans>Total: {count}</Trans>);
     expect(second.container.textContent).toBe("Total: 3");
     expect(warn).toHaveBeenCalledTimes(1);
-    expect(String(warn.mock.calls[0][0])).toContain("configure glotforge/loader");
+    expect(String(warn.mock.calls[0][0])).toContain(
+      "configure glotforge/loader",
+    );
   });
 });
 
@@ -217,7 +249,8 @@ describe("<Plural>", () => {
 
   it("finds its translation without the loader, in the language's own categories", () => {
     const catalog = {
-      [hashMessage(MESSAGE)]: "{value, plural, =0 {Z} one {# A} few {# B} many {# C} other {# D}}",
+      [hashMessage(MESSAGE)]:
+        "{value, plural, =0 {Z} one {# A} few {# B} many {# C} other {# D}}",
     };
     const text = (value: number) => {
       const { container } = renderIn("ru-RU", catalog, items(value));
@@ -233,7 +266,9 @@ describe("<Plural>", () => {
   });
 
   it("builds the same message whatever order the props are written in", () => {
-    const catalog = { [hashMessage(MESSAGE)]: "{value, plural, other {# cosas}}" };
+    const catalog = {
+      [hashMessage(MESSAGE)]: "{value, plural, other {# cosas}}",
+    };
     const { container } = renderIn(
       "es-ES",
       catalog,
@@ -246,13 +281,22 @@ describe("<Plural>", () => {
     const { container } = renderIn(
       "es-ES",
       { k1: "{value, plural, one {# cosa} other {# cosas}}" },
-      <Plural id="k1" message={MESSAGE} value={1} one="# item" other="# items" _0="No items" />,
+      <Plural
+        id="k1"
+        message={MESSAGE}
+        value={1}
+        one="# item"
+        other="# items"
+        _0="No items"
+      />,
     );
     expect(container.innerHTML).toBe("1 cosa");
   });
 
   it("fills extra placeholders from values", () => {
-    const { container } = render(<Plural value={2} other="# of {total}" values={{ total: 9 }} />);
+    const { container } = render(
+      <Plural value={2} other="# of {total}" values={{ total: 9 }} />,
+    );
     expect(container.innerHTML).toBe("2 of 9");
   });
 
@@ -279,11 +323,17 @@ describe("the pseudo-locale", () => {
         Read <b>this</b>
       </Trans>,
     );
-    expect(container.innerHTML).toBe(`${pseudoize("Read ")}<b>${pseudoize("this")}</b>`);
+    expect(container.innerHTML).toBe(
+      `${pseudoize("Read ")}<b>${pseudoize("this")}</b>`,
+    );
   });
 
   it("applies to <Plural> too", () => {
-    const { container } = renderIn("pseudo", null, <Plural value={2} other="# items" />);
+    const { container } = renderIn(
+      "pseudo",
+      null,
+      <Plural value={2} other="# items" />,
+    );
     expect(container.innerHTML).toBe(`2${pseudoize(" items")}`);
   });
 });
@@ -304,11 +354,15 @@ describe("devtools markers", () => {
     );
     const chunks = Array.from(container.querySelectorAll("[data-i18n-id]"));
     expect(chunks).toHaveLength(2);
-    expect(chunks[0].getAttribute("data-i18n-id")).toBe(hashMessage("Post", "verb"));
+    expect(chunks[0].getAttribute("data-i18n-id")).toBe(
+      hashMessage("Post", "verb"),
+    );
     expect(chunks[0].getAttribute("data-i18n-message")).toBe("Post");
     expect(chunks[0].getAttribute("data-i18n-context")).toBe("verb");
     expect(chunks[0].textContent).toBe("Post");
-    expect(chunks[1].getAttribute("data-i18n-message")).toBe("{value, plural, other {# items}}");
+    expect(chunks[1].getAttribute("data-i18n-message")).toBe(
+      "{value, plural, other {# items}}",
+    );
   });
 
   it("stay off when the user turned them on but is not allowed", () => {
@@ -337,17 +391,33 @@ describe("word highlighting", () => {
   });
 
   it("wraps every word in a numbered span and leaves the text unchanged", () => {
-    const { container } = render(<Trans highlight={null}>Welcome to the training.</Trans>);
+    const { container } = render(
+      <Trans highlight={null}>Welcome to the training.</Trans>,
+    );
     const spans = wordSpans(container);
-    expect(spans.map((span) => span.textContent)).toEqual(["Welcome", "to", "the", "training."]);
-    expect(spans.map((span) => span.getAttribute("data-voice-word"))).toEqual(["0", "1", "2", "3"]);
+    expect(spans.map((span) => span.textContent)).toEqual([
+      "Welcome",
+      "to",
+      "the",
+      "training.",
+    ]);
+    expect(spans.map((span) => span.getAttribute("data-voice-word"))).toEqual([
+      "0",
+      "1",
+      "2",
+      "3",
+    ]);
     expect(container.textContent).toBe("Welcome to the training.");
     expect(container.querySelector("[data-voice-active]")).toBeNull();
   });
 
   it("marks only the word being spoken", () => {
-    const { container } = render(<Trans highlight={2}>Welcome to the training.</Trans>);
-    const active = Array.from(container.querySelectorAll("[data-voice-active]"));
+    const { container } = render(
+      <Trans highlight={2}>Welcome to the training.</Trans>,
+    );
+    const active = Array.from(
+      container.querySelectorAll("[data-voice-active]"),
+    );
     expect(active).toHaveLength(1);
     expect(active[0].getAttribute("data-voice-word")).toBe("2");
     expect(active[0].textContent).toBe("the");
@@ -368,24 +438,32 @@ describe("word highlighting", () => {
 
   it.each([
     ["one sentence", "Welcome to the training."],
-    ["several sentences", "Welcome to the training. Click next to begin. Thank you!"],
+    [
+      "several sentences",
+      "Welcome to the training. Click next to begin. Thank you!",
+    ],
     ["punctuation and quotes", 'Press "Save", then wait (briefly).'],
-  ])("numbers the words of %s the way the voice command does", (_name, message) => {
-    const { container } = render(
-      <Trans message={message} highlight={null}>
-        {message}
-      </Trans>,
-    );
-    expect(wordSpans(container).map((span) => span.textContent)).toEqual(
-      wordsTheCliTimes(message, "en-US"),
-    );
-  });
+  ])(
+    "numbers the words of %s the way the voice command does",
+    (_name, message) => {
+      const { container } = render(
+        <Trans message={message} highlight={null}>
+          {message}
+        </Trans>,
+      );
+      expect(wordSpans(container).map((span) => span.textContent)).toEqual(
+        wordsTheCliTimes(message, "en-US"),
+      );
+    },
+  );
 
   it("numbers the words of a message with inline elements the way the voice command does", () => {
-    const message = "Click <bold>next</bold> to begin. Then <link>read the guide</link> now.";
+    const message =
+      "Click <bold>next</bold> to begin. Then <link>read the guide</link> now.";
     const { container } = render(
       <Trans message={message} highlight={null}>
-        Click <b>next</b> to begin. Then <a href="/guide">read the guide</a> now.
+        Click <b>next</b> to begin. Then <a href="/guide">read the guide</a>{" "}
+        now.
       </Trans>,
     );
     expect(wordSpans(container).map((span) => span.textContent)).toEqual(
@@ -420,8 +498,16 @@ describe("word highlighting", () => {
         '<span data-voice-word="2">.</span> ' +
         '<span data-voice-word="3">Then</span> <span data-voice-word="4">begin.</span>',
     );
-    expect(wordsByNumber(container)).toEqual(["Read", "the", "guide.", "Then", "begin."]);
-    expect(wordsByNumber(container)).toEqual(wordsTheCliTimes(message, "en-US"));
+    expect(wordsByNumber(container)).toEqual([
+      "Read",
+      "the",
+      "guide.",
+      "Then",
+      "begin.",
+    ]);
+    expect(wordsByNumber(container)).toEqual(
+      wordsTheCliTimes(message, "en-US"),
+    );
     expect(container.textContent).toBe("Read the guide. Then begin.");
   });
 
@@ -431,9 +517,13 @@ describe("word highlighting", () => {
         Read <a href="/guide">the guide</a>. Then begin.
       </Trans>,
     );
-    const active = Array.from(container.querySelectorAll("[data-voice-active]"));
+    const active = Array.from(
+      container.querySelectorAll("[data-voice-active]"),
+    );
     expect(active.map((span) => span.textContent)).toEqual(["guide", "."]);
-    expect(active.every((span) => span.getAttribute("data-voice-word") === "2")).toBe(true);
+    expect(
+      active.every((span) => span.getAttribute("data-voice-word") === "2"),
+    ).toBe(true);
   });
 
   it("counts the words after it the way the voice command does", () => {
@@ -442,7 +532,9 @@ describe("word highlighting", () => {
         Read <a href="/guide">the guide</a>. Then begin.
       </Trans>,
     );
-    expect(container.querySelector("[data-voice-active]")?.textContent).toBe("Then");
+    expect(container.querySelector("[data-voice-active]")?.textContent).toBe(
+      "Then",
+    );
   });
 
   it("keeps a word whole when brackets or a colon touch an element", () => {
@@ -452,8 +544,15 @@ describe("word highlighting", () => {
         Look (<a href="/x">see here</a>) now.
       </Trans>,
     );
-    expect(wordsByNumber(first.container)).toEqual(["Look", "(see", "here)", "now."]);
-    expect(wordsByNumber(first.container)).toEqual(wordsTheCliTimes(brackets, "en-US"));
+    expect(wordsByNumber(first.container)).toEqual([
+      "Look",
+      "(see",
+      "here)",
+      "now.",
+    ]);
+    expect(wordsByNumber(first.container)).toEqual(
+      wordsTheCliTimes(brackets, "en-US"),
+    );
     resetBrowser();
 
     const colon = "<bold>Note</bold>: read on.";
@@ -463,7 +562,9 @@ describe("word highlighting", () => {
       </Trans>,
     );
     expect(wordsByNumber(second.container)).toEqual(["Note:", "read", "on."]);
-    expect(wordsByNumber(second.container)).toEqual(wordsTheCliTimes(colon, "en-US"));
+    expect(wordsByNumber(second.container)).toEqual(
+      wordsTheCliTimes(colon, "en-US"),
+    );
   });
 
   it("keeps a word whole when an element wraps only part of it", () => {
@@ -478,7 +579,9 @@ describe("word highlighting", () => {
         '<span data-voice-word="0" data-voice-active="">related</span> ' +
         '<span data-voice-word="1">work</span>',
     );
-    expect(wordsByNumber(container)).toEqual(wordsTheCliTimes(message, "en-US"));
+    expect(wordsByNumber(container)).toEqual(
+      wordsTheCliTimes(message, "en-US"),
+    );
   });
 
   it("keeps a word whole in a translation that puts punctuation after an element", () => {
@@ -488,11 +591,17 @@ describe("word highlighting", () => {
     const { container } = renderIn(
       "ja-JP",
       { k1: translation },
-      <Trans id="k1" message={"The guide is <link>here</link>. Please continue."} highlight={null}>
+      <Trans
+        id="k1"
+        message={"The guide is <link>here</link>. Please continue."}
+        highlight={null}
+      >
         The guide is <a href="/guide">here</a>. Please continue.
       </Trans>,
     );
-    expect(wordsByNumber(container)).toEqual(wordsTheCliTimes(translation, "ja-JP"));
+    expect(wordsByNumber(container)).toEqual(
+      wordsTheCliTimes(translation, "ja-JP"),
+    );
     expect(container.textContent).toBe("ガイドはこちら。次へ進んでください。");
     // The full stop after the link belongs to the word inside it.
     const link = container.querySelector("a");
@@ -507,7 +616,9 @@ describe("word highlighting", () => {
   it("numbers the words of the branch that is shown, when a message has a plural", () => {
     const { container } = render(
       <Trans
-        message={"{n, plural, one {# new message} other {# new messages}} for you"}
+        message={
+          "{n, plural, one {# new message} other {# new messages}} for you"
+        }
         values={{ n: 3 }}
         highlight={2}
       />,
@@ -519,34 +630,53 @@ describe("word highlighting", () => {
       "for",
       "you",
     ]);
-    expect(container.querySelector("[data-voice-active]")?.textContent).toBe("for");
+    expect(container.querySelector("[data-voice-active]")?.textContent).toBe(
+      "for",
+    );
   });
 
   it.each([
-    ["Japanese", "ja-JP", "トレーニングへようこそ。次へをクリックしてください。"],
+    [
+      "Japanese",
+      "ja-JP",
+      "トレーニングへようこそ。次へをクリックしてください。",
+    ],
     ["Russian", "ru-RU", "Добро пожаловать. Нажмите «Далее», чтобы начать."],
-  ])("numbers the words of a %s translation the way the voice command does", (_name, locale, translation) => {
-    const { container } = renderIn(
-      locale,
-      { k1: translation },
-      <Trans id="k1" message={"Welcome to the training. Click next to begin."} highlight={null}>
-        Welcome to the training. Click next to begin.
-      </Trans>,
-    );
-    const spans = wordSpans(container);
-    expect(spans.map((span) => span.textContent)).toEqual(wordsTheCliTimes(translation, locale));
-    expect(spans.map((span) => span.getAttribute("data-voice-word"))).toEqual(
-      spans.map((_span, index) => String(index)),
-    );
-    expect(container.textContent).toBe(translation);
-  });
+  ])(
+    "numbers the words of a %s translation the way the voice command does",
+    (_name, locale, translation) => {
+      const { container } = renderIn(
+        locale,
+        { k1: translation },
+        <Trans
+          id="k1"
+          message={"Welcome to the training. Click next to begin."}
+          highlight={null}
+        >
+          Welcome to the training. Click next to begin.
+        </Trans>,
+      );
+      const spans = wordSpans(container);
+      expect(spans.map((span) => span.textContent)).toEqual(
+        wordsTheCliTimes(translation, locale),
+      );
+      expect(spans.map((span) => span.getAttribute("data-voice-word"))).toEqual(
+        spans.map((_span, index) => String(index)),
+      );
+      expect(container.textContent).toBe(translation);
+    },
+  );
 
   describe("with the message's audio loaded", () => {
     const JAPANESE = "トレーニングへようこそ。次へをクリックしてください。";
     const SOURCE = "Welcome to the training. Click next to begin.";
 
     /** An audio catalog whose one message was timed as these words, clip by clip. */
-    function audioFor(id: string, clips: string[][], timed = true): VoiceManifest {
+    function audioFor(
+      id: string,
+      clips: string[][],
+      timed = true,
+    ): VoiceManifest {
       return {
         variants: ["default"],
         keys: {},
@@ -602,7 +732,9 @@ describe("word highlighting", () => {
       return {
         text: () => screen.getByTestId("text"),
         loaded: () =>
-          waitFor(() => expect(screen.getByTestId("audio").textContent).toBe("ready")),
+          waitFor(() =>
+            expect(screen.getByTestId("audio").textContent).toBe("ready"),
+          ),
       };
     }
 
@@ -622,7 +754,12 @@ describe("word highlighting", () => {
 
     it("places the words where the audio was timed, not where this engine would cut them", async () => {
       expect(cutThere.flat()).not.toEqual(cutHere);
-      const view = renderWithAudio("ja-JP", { k1: JAPANESE }, audioFor("k1", cutThere), message());
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: JAPANESE },
+        audioFor("k1", cutThere),
+        message(),
+      );
 
       // Before the audio catalog arrives, the page cuts the words itself.
       expect(wordsByNumber(view.text())).toEqual(cutHere);
@@ -633,10 +770,17 @@ describe("word highlighting", () => {
     });
 
     it("highlights the word the audio means by that number", async () => {
-      const view = renderWithAudio("ja-JP", { k1: JAPANESE }, audioFor("k1", cutThere), message(2));
+      const view = renderWithAudio(
+        "ja-JP",
+        { k1: JAPANESE },
+        audioFor("k1", cutThere),
+        message(2),
+      );
       await view.loaded();
       // Word 2 of the audio is the first word of its second clip.
-      expect(view.text().querySelector("[data-voice-active]")?.textContent).toBe("次へ");
+      expect(
+        view.text().querySelector("[data-voice-active]")?.textContent,
+      ).toBe("次へ");
     });
 
     it("gives the same result as its own cutting when the two agree", async () => {
@@ -644,7 +788,12 @@ describe("word highlighting", () => {
         ["Welcome", "to", "the", "training."],
         ["Click", "next", "to", "begin."],
       ];
-      const view = renderWithAudio("en-US", null, audioFor("k1", words), message());
+      const view = renderWithAudio(
+        "en-US",
+        null,
+        audioFor("k1", words),
+        message(),
+      );
       const before = view.text().innerHTML;
       await view.loaded();
       expect(view.text().innerHTML).toBe(before);
@@ -657,13 +806,23 @@ describe("word highlighting", () => {
         "ja-JP",
         { k1: translation },
         audioFor("k1", [["ガイドは", "こちら。"], ["次へ。"]]),
-        <Trans id="k1" message={"The guide is <link>here</link>. Next."} highlight={1}>
+        <Trans
+          id="k1"
+          message={"The guide is <link>here</link>. Next."}
+          highlight={1}
+        >
           The guide is <a href="/guide">here</a>. Next.
         </Trans>,
       );
       await view.loaded();
-      expect(wordsByNumber(view.text())).toEqual(["ガイドは", "こちら。", "次へ。"]);
-      const active = Array.from(view.text().querySelectorAll("[data-voice-active]"));
+      expect(wordsByNumber(view.text())).toEqual([
+        "ガイドは",
+        "こちら。",
+        "次へ。",
+      ]);
+      const active = Array.from(
+        view.text().querySelectorAll("[data-voice-active]"),
+      );
       expect(active.map((span) => span.textContent)).toEqual(["こちら", "。"]);
     });
 

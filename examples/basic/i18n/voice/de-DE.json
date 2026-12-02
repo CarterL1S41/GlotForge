@@ -1,0 +1,85 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "de-DE/dar1fx19k3-female-0.mp3",
+            "text": "Hallo, ich bin GlotForge.",
+            "durationMs": 2328,
+            "words": [
+              {
+                "text": "Hallo,",
+                "startMs": 320,
+                "endMs": 1000
+              },
+              {
+                "text": "ich",
+                "startMs": 1040,
+                "endMs": 1240
+              },
+              {
+                "text": "bin",
+                "startMs": 1240,
+                "endMs": 1440
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1440,
+                "endMs": 2200
+              }
+            ]
+          }
+        ]
+      },
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "de-DE/dar1fx19k3-male-0.mp3",
+            "text": "Hallo, ich bin GlotForge.",
+            "durationMs": 2256,
+            "words": [
+              {
+                "text": "Hallo,",
+                "startMs": 240,
+                "endMs": 840
+              },
+              {
+                "text": "ich",
+                "startMs": 880,
+                "endMs": 1080
+              },
+              {
+                "text": "bin",
+                "startMs": 1080,
+                "endMs": 1280
+              },
+              {
+                "text": "GlotForge.",
+                "startMs": 1280,
+                "endMs": 1760
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

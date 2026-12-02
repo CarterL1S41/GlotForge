@@ -63,7 +63,12 @@ export function parseArgs(argv: string[]): ParsedArgs {
     i++;
     const list = flags.get(name) ?? [];
     // Comma-separated and repeated flags both accumulate.
-    list.push(...value.split(",").map((v) => v.trim()).filter(Boolean));
+    list.push(
+      ...value
+        .split(",")
+        .map((v) => v.trim())
+        .filter(Boolean),
+    );
     flags.set(name, list);
   }
   return { command, flags, booleans };
@@ -121,6 +126,7 @@ const CONFIG_TEMPLATE = {
     batchSize: 20,
     appContext:
       "Describe the app here — audience, tone, and domain terms. This text is included in every translation prompt.",
+    glossary: { Acme: "keep untranslated (product name)" },
   },
 };
 
@@ -181,12 +187,15 @@ export async function run(argv: string[], cwd: string): Promise<void> {
         `, ${summary.added.length} new, ${summary.removed.length} removed`,
     );
     for (const [locale, missing] of Object.entries(summary.missingPerLocale)) {
-      if (missing > 0) console.log(`  ${locale}: ${missing} missing translations`);
+      if (missing > 0)
+        console.log(`  ${locale}: ${missing} missing translations`);
     }
     if (summary.diagnostics.length) {
       console.log(`\n${summary.diagnostics.length} warning(s):`);
       for (const diagnostic of summary.diagnostics) {
-        console.log(`  ${diagnostic.file}:${diagnostic.line} ${diagnostic.problem}`);
+        console.log(
+          `  ${diagnostic.file}:${diagnostic.line} ${diagnostic.problem}`,
+        );
       }
     }
     const totalMissing = Object.values(summary.missingPerLocale).reduce(

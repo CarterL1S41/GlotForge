@@ -58,7 +58,9 @@ describe("I18nDevtools", () => {
     mount(true);
     expect(toggle()).not.toBeNull();
     expect(screen.queryByText(/i18n devtools/)).toBeNull();
-    expect(screen.getByTestId("save").querySelector("[data-i18n-id]")).toBeNull();
+    expect(
+      screen.getByTestId("save").querySelector("[data-i18n-id]"),
+    ).toBeNull();
   });
 
   it("opens the panel, marks every chunk, and remembers it is on", () => {
@@ -75,7 +77,9 @@ describe("I18nDevtools", () => {
     fireEvent.click(toggle());
     fireEvent.click(toggle());
     expect(screen.queryByText(/i18n devtools/)).toBeNull();
-    expect(screen.getByTestId("save").querySelector("[data-i18n-id]")).toBeNull();
+    expect(
+      screen.getByTestId("save").querySelector("[data-i18n-id]"),
+    ).toBeNull();
     expect(window.localStorage.getItem("glotforge:devtools")).toBe("off");
   });
 

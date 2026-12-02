@@ -2,7 +2,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { readCatalog, readManifest, writeCatalog } from "../../src/cli/catalog";
 import { loadConfig } from "../../src/cli/config";
 import { runExtract } from "../../src/cli/extract";
-import { readVoiceManifest, writeVoiceManifest } from "../../src/cli/voice-catalog";
+import {
+  readVoiceManifest,
+  writeVoiceManifest,
+} from "../../src/cli/voice-catalog";
 import { hashMessage } from "../../src/shared/hash";
 import type { VoiceEntry } from "../../src/shared/types";
 import {
@@ -35,7 +38,10 @@ function hashCode(text: string): number {
   return h;
 }
 
-function project(files: Record<string, string>, config: unknown = { locales: ["es-ES", "fr-FR"] }) {
+function project(
+  files: Record<string, string>,
+  config: unknown = { locales: ["es-ES", "fr-FR"] },
+) {
   const dir = makeProject({ ...configFile(config), ...files });
   return { dir, config: loadConfig(dir) };
 }
@@ -87,8 +93,14 @@ describe("runExtract", () => {
     });
     runExtract(config, dir);
     const CANCEL = hashMessage("Cancel");
-    writeCatalog(config, dir, "es-ES", { [SAVE]: "Guardar", [CANCEL]: "Cancelar" });
-    writeCatalog(config, dir, "fr-FR", { [SAVE]: "Enregistrer", [CANCEL]: "Annuler" });
+    writeCatalog(config, dir, "es-ES", {
+      [SAVE]: "Guardar",
+      [CANCEL]: "Cancelar",
+    });
+    writeCatalog(config, dir, "fr-FR", {
+      [SAVE]: "Enregistrer",
+      [CANCEL]: "Annuler",
+    });
 
     // "Save" becomes "Save all"; "Cancel" stays.
     writeFile(dir, "src/a.tsx", source(trans("Save all"), trans("Cancel")));
@@ -98,14 +110,19 @@ describe("runExtract", () => {
     expect(summary.added).toEqual([SAVE_ALL]);
     expect(summary.removed).toEqual([SAVE]);
     expect(summary.missingPerLocale).toEqual({ "es-ES": 1, "fr-FR": 1 });
-    expect(Object.keys(readManifest(config, dir)).sort()).toEqual([SAVE_ALL, CANCEL].sort());
+    expect(Object.keys(readManifest(config, dir)).sort()).toEqual(
+      [SAVE_ALL, CANCEL].sort(),
+    );
     expect(readCatalog(config, dir, "es-ES")).toEqual({ [CANCEL]: "Cancelar" });
     expect(readCatalog(config, dir, "fr-FR")).toEqual({ [CANCEL]: "Annuler" });
   });
 
   it("prunes catalog entries that have no message at all", () => {
     const { dir, config } = project({ "src/a.tsx": source(trans("Save")) });
-    writeCatalog(config, dir, "es-ES", { [SAVE]: "Guardar", stale123: "Viejo" });
+    writeCatalog(config, dir, "es-ES", {
+      [SAVE]: "Guardar",
+      stale123: "Viejo",
+    });
     runExtract(config, dir);
     expect(readCatalog(config, dir, "es-ES")).toEqual({ [SAVE]: "Guardar" });
   });
@@ -122,7 +139,10 @@ describe("runExtract", () => {
 
 describe("the order of origins", () => {
   it("is by file, then by line as a number", () => {
-    const filler = Array.from({ length: 6 }, (_unused, n) => `export const filler${n} = ${n};`);
+    const filler = Array.from(
+      { length: 6 },
+      (_unused, n) => `export const filler${n} = ${n};`,
+    );
     const { dir, config } = project({
       // Listed out of order on purpose.
       "src/b.tsx": source("export const b = t`Save`;"),
@@ -184,9 +204,9 @@ describe("which files are scanned", () => {
     );
     const summary = runExtract(config, dir);
     expect(summary.filesScanned).toBe(1);
-    expect(Object.values(readManifest(config, dir)).map((entry) => entry.message)).toEqual([
-      "Kept",
-    ]);
+    expect(
+      Object.values(readManifest(config, dir)).map((entry) => entry.message),
+    ).toEqual(["Kept"]);
   });
 
   it("honours the config's exclude without treating the run as scoped", () => {
@@ -199,9 +219,9 @@ describe("which files are scanned", () => {
     );
     const summary = runExtract(config, dir);
     expect(summary.scoped).toBe(false);
-    expect(Object.values(readManifest(config, dir)).map((entry) => entry.message)).toEqual([
-      "Kept",
-    ]);
+    expect(
+      Object.values(readManifest(config, dir)).map((entry) => entry.message),
+    ).toEqual(["Kept"]);
   });
 });
 
@@ -238,7 +258,9 @@ describe("a scoped run", () => {
     expect(summary.removed).toEqual([ONE]);
 
     const manifest = readManifest(config, dir);
-    expect(Object.keys(manifest).sort()).toEqual([TWO, SHARED, ONE_MORE].sort());
+    expect(Object.keys(manifest).sort()).toEqual(
+      [TWO, SHARED, ONE_MORE].sort(),
+    );
     // "Two" was removed from a file this run did not scan, so it stays.
     expect(manifest[TWO].origins).toEqual(["src/b/two.tsx:2"]);
     // "Shared" lost its origin in the scanned file and keeps the other.
@@ -248,14 +270,19 @@ describe("a scoped run", () => {
   it("keeps the translations of what it did not scan", () => {
     const { dir, config } = scopedProject();
     runExtract(config, dir, { include: ["src/a/**"] });
-    expect(readCatalog(config, dir, "es-ES")).toEqual({ [TWO]: "Dos", [SHARED]: "Compartido" });
+    expect(readCatalog(config, dir, "es-ES")).toEqual({
+      [TWO]: "Dos",
+      [SHARED]: "Compartido",
+    });
   });
 
   it("treats --exclude the same way", () => {
     const { dir, config } = scopedProject();
     const summary = runExtract(config, dir, { exclude: ["src/b/**"] });
     expect(summary.scoped).toBe(true);
-    expect(Object.keys(readManifest(config, dir)).sort()).toEqual([TWO, SHARED, ONE_MORE].sort());
+    expect(Object.keys(readManifest(config, dir)).sort()).toEqual(
+      [TWO, SHARED, ONE_MORE].sort(),
+    );
   });
 
   it("is undone by a full run, which prunes what the code no longer has", () => {
@@ -272,7 +299,10 @@ describe("voice markers", () => {
 
   it("records a key, or true for a marker without one", () => {
     const { dir, config } = project({
-      "src/a.tsx": source(trans("Welcome.", ' voice="intro"'), trans("Thank you.", " voice")),
+      "src/a.tsx": source(
+        trans("Welcome.", ' voice="intro"'),
+        trans("Thank you.", " voice"),
+      ),
     });
     runExtract(config, dir);
     const manifest = readManifest(config, dir);
@@ -282,21 +312,35 @@ describe("voice markers", () => {
 
   it("lets a key win over a bare marker on the same text, in either order", () => {
     const bareFirst = project({
-      "src/a.tsx": source(trans("Welcome.", " voice"), trans("Welcome.", ' voice="intro"')),
+      "src/a.tsx": source(
+        trans("Welcome.", " voice"),
+        trans("Welcome.", ' voice="intro"'),
+      ),
     });
     runExtract(bareFirst.config, bareFirst.dir);
-    expect(readManifest(bareFirst.config, bareFirst.dir)[WELCOME].voice).toBe("intro");
+    expect(readManifest(bareFirst.config, bareFirst.dir)[WELCOME].voice).toBe(
+      "intro",
+    );
 
     const keyFirst = project({
-      "src/a.tsx": source(trans("Welcome.", ' voice="intro"'), trans("Welcome.", " voice")),
+      "src/a.tsx": source(
+        trans("Welcome.", ' voice="intro"'),
+        trans("Welcome.", " voice"),
+      ),
     });
     runExtract(keyFirst.config, keyFirst.dir);
-    expect(readManifest(keyFirst.config, keyFirst.dir)[WELCOME].voice).toBe("intro");
+    expect(readManifest(keyFirst.config, keyFirst.dir)[WELCOME].voice).toBe(
+      "intro",
+    );
   });
 
   it("keeps the marker when the same text also appears unvoiced", () => {
     const { dir, config } = project({
-      "src/a.tsx": source(trans("Welcome."), trans("Welcome.", ' voice="intro"'), trans("Welcome.")),
+      "src/a.tsx": source(
+        trans("Welcome."),
+        trans("Welcome.", ' voice="intro"'),
+        trans("Welcome."),
+      ),
     });
     runExtract(config, dir);
     expect(readManifest(config, dir)[WELCOME].voice).toBe("intro");
@@ -316,9 +360,14 @@ describe("voice markers", () => {
 
   it("stops when one message carries two keys", () => {
     const { dir, config } = project({
-      "src/a.tsx": source(trans("Welcome.", ' voice="a"'), trans("Welcome.", ' voice="b"')),
+      "src/a.tsx": source(
+        trans("Welcome.", ' voice="a"'),
+        trans("Welcome.", ' voice="b"'),
+      ),
     });
-    expect(() => runExtract(config, dir)).toThrow(/carries two voice keys \("a" and "b"\)/);
+    expect(() => runExtract(config, dir)).toThrow(
+      /carries two voice keys \("a" and "b"\)/,
+    );
   });
 });
 
@@ -326,7 +375,10 @@ describe("audio catalogs", () => {
   const WELCOME = hashMessage("Welcome.");
   const OLD = hashMessage("Old line.");
   const GONE = hashMessage("Gone.");
-  const voiceConfig = { locales: ["es-ES"], voice: { voices: { "en-US": "en-US-Neural2-F" } } };
+  const voiceConfig = {
+    locales: ["es-ES"],
+    voice: { voices: { "en-US": "en-US-Neural2-F" } },
+  };
 
   const clip = (hash: string) => `en-US/${hash}-default-0.mp3`;
   const entry = (hash: string, text: string): Record<string, VoiceEntry> => ({
@@ -342,7 +394,10 @@ describe("audio catalogs", () => {
   it("drops the audio of messages that are gone or no longer voiced, files included", () => {
     const { dir, config } = project(
       {
-        "src/a.tsx": source(trans("Welcome.", ' voice="intro"'), trans("Old line.")),
+        "src/a.tsx": source(
+          trans("Welcome.", ' voice="intro"'),
+          trans("Old line."),
+        ),
         [`public/audio/i18n/${clip(WELCOME)}`]: "audio",
         [`public/audio/i18n/${clip(OLD)}`]: "audio",
         [`public/audio/i18n/${clip(GONE)}`]: "audio",

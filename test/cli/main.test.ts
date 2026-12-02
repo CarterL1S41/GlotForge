@@ -20,9 +20,16 @@ import {
  */
 
 vi.mock("../../src/cli/extract", () => ({ runExtract: vi.fn() }));
-vi.mock("../../src/cli/translate", () => ({ runTranslate: vi.fn(async () => undefined) }));
-vi.mock("../../src/cli/voice", () => ({ runVoice: vi.fn(async () => undefined) }));
-vi.mock("../../src/cli/status", () => ({ computeStatus: vi.fn(), printStatus: vi.fn() }));
+vi.mock("../../src/cli/translate", () => ({
+  runTranslate: vi.fn(async () => undefined),
+}));
+vi.mock("../../src/cli/voice", () => ({
+  runVoice: vi.fn(async () => undefined),
+}));
+vi.mock("../../src/cli/status", () => ({
+  computeStatus: vi.fn(),
+  printStatus: vi.fn(),
+}));
 
 /** Thrown in place of ending the process, so a test can see the exit code. */
 class Exit extends Error {
@@ -60,7 +67,8 @@ afterEach(() => {
 /** A project with a config, ready for any command. */
 const project = () => makeProject(configFile({ locales: ["es-ES", "fr-FR"] }));
 
-const logged = (fragment: string) => logs.some((line) => line.includes(fragment));
+const logged = (fragment: string) =>
+  logs.some((line) => line.includes(fragment));
 
 describe("parseArgs", () => {
   it("reads the command and its flags", () => {
@@ -71,15 +79,22 @@ describe("parseArgs", () => {
   });
 
   it("collects comma-separated and repeated values into one list", () => {
-    const parsed = parseArgs(["translate", "--locale", "es-ES,fr-FR", "--locale", "ja-JP"]);
+    const parsed = parseArgs([
+      "translate",
+      "--locale",
+      "es-ES,fr-FR",
+      "--locale",
+      "ja-JP",
+    ]);
     expect(parsed.flags.get("locale")).toEqual(["es-ES", "fr-FR", "ja-JP"]);
   });
 
   it("trims list values and drops empty ones", () => {
-    expect(parseArgs(["translate", "--locale", " es-ES , ,fr-FR "]).flags.get("locale")).toEqual([
-      "es-ES",
-      "fr-FR",
-    ]);
+    expect(
+      parseArgs(["translate", "--locale", " es-ES , ,fr-FR "]).flags.get(
+        "locale",
+      ),
+    ).toEqual(["es-ES", "fr-FR"]);
   });
 
   it.each([
@@ -118,7 +133,9 @@ describe("parseArgs", () => {
   it("refuses a flag that is missing its value", () => {
     expect(() => parseArgs(["translate", "--model"])).toThrow(new Exit(2));
     expect(errors).toEqual(["Flag --model requires a value."]);
-    expect(() => parseArgs(["translate", "--model", "--force"])).toThrow(new Exit(2));
+    expect(() => parseArgs(["translate", "--model", "--force"])).toThrow(
+      new Exit(2),
+    );
   });
 });
 
@@ -164,6 +181,7 @@ describe("init", () => {
         model: "claude-opus-5-5",
         batchSize: 20,
         appContext: expect.stringContaining("Describe the app here"),
+        glossary: { Acme: "keep untranslated (product name)" },
       },
     });
     expect(readFile(dir, "i18n.config.json").endsWith("}\n")).toBe(true);
@@ -186,7 +204,9 @@ describe("init", () => {
 
 describe("running a command", () => {
   it("says how to start when there is no config", async () => {
-    await expect(run(["extract"], makeProject())).rejects.toThrow(/run "glotforge init"/);
+    await expect(run(["extract"], makeProject())).rejects.toThrow(
+      /run "glotforge init"/,
+    );
     expect(runExtract).not.toHaveBeenCalled();
   });
 
@@ -221,11 +241,18 @@ describe("extract", () => {
   it("passes --include and --exclude through", async () => {
     vi.mocked(runExtract).mockReturnValue(summary);
     const dir = project();
-    await run(["extract", "--include", "src/a/**,src/b/**", "--exclude", "src/a/x.tsx"], dir);
-    expect(runExtract).toHaveBeenCalledWith(expect.objectContaining({ locales: ["es-ES", "fr-FR"] }), dir, {
-      include: ["src/a/**", "src/b/**"],
-      exclude: ["src/a/x.tsx"],
-    });
+    await run(
+      ["extract", "--include", "src/a/**,src/b/**", "--exclude", "src/a/x.tsx"],
+      dir,
+    );
+    expect(runExtract).toHaveBeenCalledWith(
+      expect.objectContaining({ locales: ["es-ES", "fr-FR"] }),
+      dir,
+      {
+        include: ["src/a/**", "src/b/**"],
+        exclude: ["src/a/x.tsx"],
+      },
+    );
   });
 
   it("passes neither when neither is given", async () => {
@@ -290,19 +317,23 @@ describe("translate", () => {
       dir,
     );
     expect(runTranslate).toHaveBeenCalledTimes(1);
-    expect(runTranslate).toHaveBeenCalledWith(expect.objectContaining({ catalogDir: "i18n" }), dir, {
-      locales: ["es-ES", "fr-FR"],
-      include: ["src/app/**"],
-      exclude: ["src/app/legacy/**"],
-      force: true,
-      yes: false,
-      dryRun: true,
-      noThinking: true,
-      forceThinking: false,
-      effort: "high",
-      model: "openai:gpt-5.2",
-      batchSize: 5,
-    });
+    expect(runTranslate).toHaveBeenCalledWith(
+      expect.objectContaining({ catalogDir: "i18n" }),
+      dir,
+      {
+        locales: ["es-ES", "fr-FR"],
+        include: ["src/app/**"],
+        exclude: ["src/app/legacy/**"],
+        force: true,
+        yes: false,
+        dryRun: true,
+        noThinking: true,
+        forceThinking: false,
+        effort: "high",
+        model: "openai:gpt-5.2",
+        batchSize: 5,
+      },
+    );
   });
 
   it("leaves every option off or unset when no flag is given", async () => {
@@ -327,8 +358,14 @@ describe("translate", () => {
     const dir = project();
     await run(["translate", "--thinking", "--yes"], dir);
     await run(["translate", "-y"], dir);
-    const [first, second] = vi.mocked(runTranslate).mock.calls.map((call) => call[2]);
-    expect(first).toMatchObject({ forceThinking: true, noThinking: false, yes: true });
+    const [first, second] = vi
+      .mocked(runTranslate)
+      .mock.calls.map((call) => call[2]);
+    expect(first).toMatchObject({
+      forceThinking: true,
+      noThinking: false,
+      yes: true,
+    });
     expect(second).toMatchObject({ yes: true });
   });
 });
@@ -336,15 +373,22 @@ describe("translate", () => {
 describe("voice", () => {
   it("hands every flag to its option", async () => {
     const dir = project();
-    await run(["voice", "--locale", "es-ES", "--force", "--dry-run", "--yes"], dir);
-    expect(runVoice).toHaveBeenCalledWith(expect.objectContaining({ catalogDir: "i18n" }), dir, {
-      sync: false,
-      prune: false,
-      locales: ["es-ES"],
-      force: true,
-      yes: true,
-      dryRun: true,
-    });
+    await run(
+      ["voice", "--locale", "es-ES", "--force", "--dry-run", "--yes"],
+      dir,
+    );
+    expect(runVoice).toHaveBeenCalledWith(
+      expect.objectContaining({ catalogDir: "i18n" }),
+      dir,
+      {
+        sync: false,
+        prune: false,
+        locales: ["es-ES"],
+        force: true,
+        yes: true,
+        dryRun: true,
+      },
+    );
   });
 
   it("reads --sync and --prune", async () => {
@@ -358,7 +402,12 @@ describe("voice", () => {
 });
 
 describe("status", () => {
-  const summary = { totalMessages: 4, locales: [], voicedMessages: 0, voice: [] };
+  const summary = {
+    totalMessages: 4,
+    locales: [],
+    voicedMessages: 0,
+    voice: [],
+  };
 
   it("prints the readable report by default", async () => {
     vi.mocked(computeStatus).mockReturnValue(summary);

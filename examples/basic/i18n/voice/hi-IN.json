@@ -1,0 +1,85 @@
+{
+  "variants": [
+    "male",
+    "female"
+  ],
+  "keys": {
+    "hello": "dar1fx19k3"
+  },
+  "entries": {
+    "dar1fx19k3": {
+      "female": {
+        "voice": "Despina",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "hi-IN/dar1fx19k3-female-0.mp3",
+            "text": "नमस्ते, मैं GlotForge हूँ।",
+            "durationMs": 2688,
+            "words": [
+              {
+                "text": "नमस्ते,",
+                "startMs": 280,
+                "endMs": 1000
+              },
+              {
+                "text": "मैं",
+                "startMs": 1200,
+                "endMs": 1600
+              },
+              {
+                "text": "GlotForge",
+                "startMs": 1600,
+                "endMs": 2320
+              },
+              {
+                "text": "हूँ।",
+                "startMs": 2320,
+                "endMs": 2440
+              }
+            ]
+          }
+        ]
+      },
+      "male": {
+        "voice": "Algenib",
+        "model": "gemini-3.8-flash-tts",
+        "format": "MP3",
+        "speakingRate": 1,
+        "timing": "align",
+        "clips": [
+          {
+            "file": "hi-IN/dar1fx19k3-male-0.mp3",
+            "text": "नमस्ते, मैं GlotForge हूँ।",
+            "durationMs": 2328,
+            "words": [
+              {
+                "text": "नमस्ते,",
+                "startMs": 40,
+                "endMs": 840
+              },
+              {
+                "text": "मैं",
+                "startMs": 1160,
+                "endMs": 1360
+              },
+              {
+                "text": "GlotForge",
+                "startMs": 1360,
+                "endMs": 1920
+              },
+              {
+                "text": "हूँ।",
+                "startMs": 1920,
+                "endMs": 2160
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

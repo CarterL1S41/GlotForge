@@ -90,7 +90,9 @@ export function runExtract(
   cwd: string,
   options: ExtractOptions = {},
 ): ExtractSummary {
-  const includeGlobs = options.include?.length ? options.include : config.include;
+  const includeGlobs = options.include?.length
+    ? options.include
+    : config.include;
   const excludeGlobs = [...config.exclude, ...(options.exclude ?? [])];
   const scoped = Boolean(options.include?.length || options.exclude?.length);
 
@@ -109,7 +111,11 @@ export function runExtract(
     const source = fs.readFileSync(path.join(cwd, file), "utf8");
     const result = analyzeSource(source, file);
     for (const diagnostic of result.diagnostics) {
-      diagnostics.push({ file, line: diagnostic.line, problem: diagnostic.problem });
+      diagnostics.push({
+        file,
+        line: diagnostic.line,
+        problem: diagnostic.problem,
+      });
     }
     for (const found of result.messages) {
       const origin = `${file}:${found.line}`;
@@ -227,7 +233,11 @@ export function runExtract(
     for (const [hash, byVariant] of Object.entries(voiceManifest.entries)) {
       if (!next[hash] || next[hash].voice === undefined) {
         for (const entry of Object.values(byVariant)) {
-          deleteClips(config, cwd, entry.clips.map((clip) => clip.file));
+          deleteClips(
+            config,
+            cwd,
+            entry.clips.map((clip) => clip.file),
+          );
         }
         delete voiceManifest.entries[hash];
         changed = true;

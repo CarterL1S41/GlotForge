@@ -16,7 +16,7 @@
  */
 
 import type { Catalog } from "../shared/types";
-import { hashMessage, } from "../shared/hash";
+import { hashMessage } from "../shared/hash";
 import { escapeText, parseMessage, type MessageNode } from "../shared/message";
 import { renderToString } from "./render";
 import { getRuntimeSnapshot, type RuntimeSnapshot } from "./store";
