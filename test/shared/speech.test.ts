@@ -325,6 +325,17 @@ describe("normalizeTitle", () => {
   ])("turns %j into %j", (title, expected) => {
     expect(normalizeTitle(title)).toBe(expected);
   });
+
+  it("keeps full stops that are not at the end", () => {
+    expect(normalizeTitle("St.Dr.")).toBe("st.dr");
+  });
+
+  it("is quick on a long run of full stops that does not end in one", () => {
+    const long = ".".repeat(200_000) + "x";
+    const started = Date.now();
+    expect(normalizeTitle(long)).toBe(long);
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
 });
 
 describe("splitWords in languages that separate words with spaces", () => {

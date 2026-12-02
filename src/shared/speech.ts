@@ -94,7 +94,11 @@ const DEFAULT_TITLES: ReadonlySet<string> = new Set(SENTENCE_TITLES);
 
 /** A title as it is compared: lower case, without spaces or its full stop. */
 export function normalizeTitle(title: string): string {
-  return title.trim().replace(/\.+$/, "").toLowerCase();
+  const trimmed = title.trim();
+  // Walk back over the full stops, so a long run of them costs one pass.
+  let end = trimmed.length;
+  while (end > 0 && trimmed[end - 1] === ".") end--;
+  return trimmed.slice(0, end).toLowerCase();
 }
 
 /** True when a sentence ends in one of the titles and its full stop. */

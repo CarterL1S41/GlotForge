@@ -122,8 +122,11 @@ read "Upgrading from 1.x" first.
 - **`--no-thinking` on `claude-sonnet-5-5`** sent a setting the model
   rejects. It sends the one that model takes.
 - **The check for OpenAI's own host** parses the address instead of looking
-  for the name inside it, one of two findings from code scanning fixed in
+  for the name inside it, one of three findings from code scanning fixed in
   this release.
+- **Stripping the full stop from a title** could be slow on a very long run
+  of full stops. It is done in one pass. This was another of those
+  findings.
 - **The ESLint plugin reported version 1.1.0.** It reads the version from
   the package.
 
