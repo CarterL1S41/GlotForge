@@ -11,7 +11,8 @@ This is output to read, not an app to run.
 
 ## Listen
 
-Each player is one clip.
+One clip for each language and voice. On GitHub each is a link that
+downloads the file; a Markdown viewer that allows audio shows a player.
 
 | Language   | What is said                 | Female voice                                                                                                                            | Male voice                                                                                                                          |
 | ---------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
