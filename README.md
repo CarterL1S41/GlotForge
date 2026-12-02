@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/docs/assets/logo.svg" width="112" height="112" alt="GlotForge logo: a forge lit amber among evergreens, on a teal lake">
+  <img src="https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/docs/assets/social-preview.png" alt="GlotForge. Write your app in one language. Ship it in every language. A forge lit amber among evergreens, on a teal lake.">
 </p>
 
 # GlotForge
