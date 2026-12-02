@@ -2,11 +2,33 @@
 
 What GlotForge produces from eight strings: ten languages of translation and
 the greeting spoken in eleven. I wrote two files here, `src/app.tsx` and
-`i18n.config.json`. The CLI wrote the rest.
+`i18n.config.json`. The CLI wrote the rest, apart from `listen.html`, a
+small page for playing the clips.
 
 This is output to read, not an app to run.
 
 ![One sentence in the code becoming ten translations](../../docs/assets/every-language.svg)
+
+## Listen
+
+Each link plays one clip in your browser.
+
+| Language | What is said | Female voice | Male voice |
+| --- | --- | --- | --- |
+| English | Hello, I am GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/en-US/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/en-US/dar1fx19k3-male-0.mp3) |
+| Spanish | Hola, soy GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/es-ES/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/es-ES/dar1fx19k3-male-0.mp3) |
+| French | Bonjour, je suis GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/fr-FR/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/fr-FR/dar1fx19k3-male-0.mp3) |
+| German | Hallo, ich bin GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/de-DE/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/de-DE/dar1fx19k3-male-0.mp3) |
+| Portuguese | Olá, eu sou o GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/pt-BR/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/pt-BR/dar1fx19k3-male-0.mp3) |
+| Japanese | こんにちは、GlotForgeです。 | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/ja-JP/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/ja-JP/dar1fx19k3-male-0.mp3) |
+| Korean | 안녕하세요, GlotForge입니다. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/ko-KR/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/ko-KR/dar1fx19k3-male-0.mp3) |
+| Chinese | 您好，我是 GlotForge。 | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/zh-CN/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/zh-CN/dar1fx19k3-male-0.mp3) |
+| Arabic | مرحبًا، أنا GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/ar-SA/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/ar-SA/dar1fx19k3-male-0.mp3) |
+| Hindi | नमस्ते, मैं GlotForge हूँ। | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/hi-IN/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/hi-IN/dar1fx19k3-male-0.mp3) |
+| Swahili | Habari, mimi ni GlotForge. | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/sw-KE/dar1fx19k3-female-0.mp3) | [play](https://raw.githubusercontent.com/CarterL1S41/GlotForge/main/examples/basic/audio/sw-KE/dar1fx19k3-male-0.mp3) |
+
+To hear them with the words lighting up as they are spoken, clone the repo
+and open `listen.html` in this folder in a browser. It needs no server.
 
 ## What is here
 
@@ -19,6 +41,7 @@ This is output to read, not an app to run.
 | `i18n/voice/`        | The audio catalogs: each clip, and when each word starts and ends  |
 | `audio/`             | The clips, as MP3                                                  |
 | `prompt.md`          | The exact request sent to the model for Spanish                    |
+| `listen.html` | A page that plays the clips with read-along, built from the audio catalogs |
 
 ## How it was made
 

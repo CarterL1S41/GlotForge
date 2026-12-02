@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlotForge example: listen</title>
+<style>
+  :root { --ground: #14181a; --panel: #1c2225; --line: #12332d; --teal: #3f9a96; --mist: #9fc7c2; --fog: #dfe9e4; --dim: #5d7f7b; --amber: #ffb638; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0e1315; color: var(--fog); font: 16px/1.5 "Segoe UI", "Nirmala UI", "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei", system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 36px 16px 64px; }
+  h1 { font-size: 26px; margin: 0 0 6px; }
+  p { color: var(--mist); margin: 6px 0 22px; max-width: 70ch; }
+  .row { background: var(--ground); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 12px; }
+  .top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .tag { font: 13px Consolas, "Cascadia Mono", monospace; color: var(--teal); border: 1px solid var(--teal); border-radius: 999px; padding: 1px 9px; }
+  .name { font-weight: 600; }
+  .note { color: var(--dim); font-size: 13px; }
+  .text { font-size: 30px; font-weight: 700; line-height: 1.3; margin: 4px 0 12px; }
+  .text span { color: var(--dim); transition: color 80ms; }
+  .text span.said { color: var(--fog); }
+  .text span.now { color: var(--amber); }
+  .text.whole { color: var(--fog); }
+  .text.whole.now { color: var(--amber); }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--fog); background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 16px; cursor: pointer; margin-right: 8px; }
+  button:hover { border-color: var(--teal); }
+  button.playing { border-color: var(--amber); color: var(--amber); }
+  button small { font-weight: 400; color: var(--mist); margin-left: 6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Hello, I am GlotForge.</h1>
+  <p>The greeting from this example in eleven languages and two voices. Press a button to hear a clip. Each word lights up as it is spoken, using the timings in <code>i18n/voice/</code>. Chinese and Arabic have no word timing, so the whole sentence lights up instead.</p>
+  <div id="rows"></div>
+</main>
+<script>
+const ROWS = [{"locale":"en-US","name":"English","text":"Hello, I am GlotForge.","voices":{"male":{"file":"en-US/dar1fx19k3-male-0.mp3","ms":3336,"words":[{"text":"Hello,","startMs":280,"endMs":1000},{"text":"I","startMs":1480,"endMs":1840},{"text":"am","startMs":1840,"endMs":2200},{"text":"GlotForge.","startMs":2200,"endMs":3160}],"voice":"Algenib"},"female":{"file":"en-US/dar1fx19k3-female-0.mp3","ms":2976,"words":[{"text":"Hello,","startMs":280,"endMs":1000},{"text":"I","startMs":1240,"endMs":1520},{"text":"am","startMs":1520,"endMs":1840},{"text":"GlotForge.","startMs":1840,"endMs":2800}],"voice":"Despina"}}},{"locale":"es-ES","name":"Spanish","text":"Hola, soy GlotForge.","voices":{"male":{"file":"es-ES/dar1fx19k3-male-0.mp3","ms":2136,"words":[{"text":"Hola,","startMs":240,"endMs":640},{"text":"soy","startMs":880,"endMs":1200},{"text":"GlotForge.","startMs":1200,"endMs":1960}],"voice":"Algenib"},"female":{"file":"es-ES/dar1fx19k3-female-0.mp3","ms":2016,"words":[{"text":"Hola,","startMs":200,"endMs":640},{"text":"soy","startMs":720,"endMs":1040},{"text":"GlotForge.","startMs":1040,"endMs":1840}],"voice":"Despina"}}},{"locale":"fr-FR","name":"French","text":"Bonjour, je suis GlotForge.","voices":{"male":{"file":"fr-FR/dar1fx19k3-male-0.mp3","ms":2376,"words":[{"text":"Bonjour,","startMs":280,"endMs":1000},{"text":"je","startMs":1160,"endMs":1360},{"text":"suis","startMs":1360,"endMs":1600},{"text":"GlotForge.","startMs":1800,"endMs":2280}],"voice":"Algenib"},"female":{"file":"fr-FR/dar1fx19k3-female-0.mp3","ms":2208,"words":[{"text":"Bonjour,","startMs":280,"endMs":880},{"text":"je","startMs":1040,"endMs":1200},{"text":"suis","startMs":1200,"endMs":1360},{"text":"GlotForge.","startMs":1360,"endMs":2040}],"voice":"Despina"}}},{"locale":"de-DE","name":"German","text":"Hallo, ich bin GlotForge.","voices":{"male":{"file":"de-DE/dar1fx19k3-male-0.mp3","ms":2256,"words":[{"text":"Hallo,","startMs":240,"endMs":840},{"text":"ich","startMs":880,"endMs":1080},{"text":"bin","startMs":1080,"endMs":1280},{"text":"GlotForge.","startMs":1280,"endMs":1760}],"voice":"Algenib"},"female":{"file":"de-DE/dar1fx19k3-female-0.mp3","ms":2328,"words":[{"text":"Hallo,","startMs":320,"endMs":1000},{"text":"ich","startMs":1040,"endMs":1240},{"text":"bin","startMs":1240,"endMs":1440},{"text":"GlotForge.","startMs":1440,"endMs":2200}],"voice":"Despina"}}},{"locale":"pt-BR","name":"Portuguese","text":"Olá, eu sou o GlotForge.","voices":{"male":{"file":"pt-BR/dar1fx19k3-male-0.mp3","ms":2448,"words":[{"text":"Olá,","startMs":400,"endMs":880},{"text":"eu","startMs":1000,"endMs":1200},{"text":"sou","startMs":1200,"endMs":1400},{"text":"o","startMs":1400,"endMs":1440},{"text":"GlotForge.","startMs":1440,"endMs":2200}],"voice":"Algenib"},"female":{"file":"pt-BR/dar1fx19k3-female-0.mp3","ms":2304,"words":[{"text":"Olá,","startMs":320,"endMs":800},{"text":"eu","startMs":880,"endMs":1040},{"text":"sou","startMs":1040,"endMs":1280},{"text":"o","startMs":1280,"endMs":1320},{"text":"GlotForge.","startMs":1320,"endMs":2120}],"voice":"Despina"}}},{"locale":"ja-JP","name":"Japanese","text":"こんにちは、GlotForgeです。","voices":{"male":{"file":"ja-JP/dar1fx19k3-male-0.mp3","ms":2136,"words":[{"text":"こんにちは、","startMs":240,"endMs":840},{"text":"GlotForge","startMs":1320,"endMs":1600},{"text":"です。","startMs":1600,"endMs":1960}],"voice":"Algenib"},"female":{"file":"ja-JP/dar1fx19k3-female-0.mp3","ms":2256,"words":[{"text":"こんにちは、","startMs":200,"endMs":840},{"text":"GlotForge","startMs":1360,"endMs":1680},{"text":"です。","startMs":1680,"endMs":2160}],"voice":"Despina"}}},{"locale":"ko-KR","name":"Korean","text":"안녕하세요, GlotForge입니다.","voices":{"male":{"file":"ko-KR/dar1fx19k3-male-0.mp3","ms":2328,"words":[{"text":"안녕하세요,","startMs":320,"endMs":1080},{"text":"GlotForge입니다.","startMs":1120,"endMs":2200}],"voice":"Algenib"},"female":{"file":"ko-KR/dar1fx19k3-female-0.mp3","ms":2736,"words":[{"text":"안녕하세요,","startMs":320,"endMs":1240},{"text":"GlotForge입니다.","startMs":1360,"endMs":2640}],"voice":"Despina"}}},{"locale":"zh-CN","name":"Chinese","text":"您好，我是 GlotForge。","voices":{"male":{"file":"zh-CN/dar1fx19k3-male-0.mp3","ms":2424,"words":null,"voice":"Algenib"},"female":{"file":"zh-CN/dar1fx19k3-female-0.mp3","ms":2568,"words":null,"voice":"Despina"}}},{"locale":"ar-SA","name":"Arabic","text":"مرحبًا، أنا GlotForge.","voices":{"male":{"file":"ar-SA/dar1fx19k3-male-0.mp3","ms":2808,"words":null,"voice":"Algenib"},"female":{"file":"ar-SA/dar1fx19k3-female-0.mp3","ms":2688,"words":null,"voice":"Despina"}}},{"locale":"hi-IN","name":"Hindi","text":"नमस्ते, मैं GlotForge हूँ।","voices":{"male":{"file":"hi-IN/dar1fx19k3-male-0.mp3","ms":2328,"words":[{"text":"नमस्ते,","startMs":40,"endMs":840},{"text":"मैं","startMs":1160,"endMs":1360},{"text":"GlotForge","startMs":1360,"endMs":1920},{"text":"हूँ।","startMs":1920,"endMs":2160}],"voice":"Algenib"},"female":{"file":"hi-IN/dar1fx19k3-female-0.mp3","ms":2688,"words":[{"text":"नमस्ते,","startMs":280,"endMs":1000},{"text":"मैं","startMs":1200,"endMs":1600},{"text":"GlotForge","startMs":1600,"endMs":2320},{"text":"हूँ।","startMs":2320,"endMs":2440}],"voice":"Despina"}}},{"locale":"sw-KE","name":"Swahili","text":"Habari, mimi ni GlotForge.","voices":{"male":{"file":"sw-KE/dar1fx19k3-male-0.mp3","ms":3024,"words":[{"text":"Habari,","startMs":200,"endMs":1080},{"text":"mimi","startMs":1200,"endMs":1760},{"text":"ni","startMs":1760,"endMs":1960},{"text":"GlotForge.","startMs":1960,"endMs":2800}],"voice":"Algenib"},"female":{"file":"sw-KE/dar1fx19k3-female-0.mp3","ms":2856,"words":[{"text":"Habari,","startMs":200,"endMs":1240},{"text":"mimi","startMs":1320,"endMs":1680},{"text":"ni","startMs":1680,"endMs":1840},{"text":"GlotForge.","startMs":2120,"endMs":2840}],"voice":"Despina"}}}];
+const root = document.getElementById("rows");
+let current = null;
+
+function stop() {
+  if (!current) return;
+  current.audio.pause();
+  current.button.classList.remove("playing");
+  current.reset();
+  current = null;
+}
+
+for (const row of ROWS) {
+  const box = document.createElement("div");
+  box.className = "row";
+  const first = Object.values(row.voices)[0];
+  const timed = Array.isArray(first.words) && first.words.length > 0;
+  const top = document.createElement("div");
+  top.className = "top";
+  top.innerHTML = '<span class="tag"></span><span class="name"></span>' + (timed ? "" : '<span class="note">no word timing for this language</span>');
+  top.children[0].textContent = row.locale;
+  top.children[1].textContent = row.name;
+  const text = document.createElement("div");
+  text.className = "text" + (timed ? "" : " whole");
+  text.lang = row.locale;
+  if (row.locale === "ar-SA") text.dir = "rtl";
+
+  // One span per word, placed by finding each word in the sentence.
+  const spans = [];
+  if (timed) {
+    let at = 0;
+    for (const word of first.words) {
+      const found = row.text.indexOf(word.text, at);
+      if (found > at) text.append(row.text.slice(at, found));
+      const span = document.createElement("span");
+      span.textContent = word.text;
+      text.append(span);
+      spans.push(span);
+      at = found + word.text.length;
+    }
+    if (at < row.text.length) text.append(row.text.slice(at));
+  } else {
+    text.textContent = row.text;
+  }
+  const reset = () => {
+    spans.forEach((span) => (span.className = ""));
+    text.classList.remove("now");
+  };
+
+  const buttons = document.createElement("div");
+  for (const [variant, voice] of Object.entries(row.voices)) {
+    const button = document.createElement("button");
+    button.innerHTML = "&#9654; <span></span><small></small>";
+    button.children[0].textContent = variant;
+    button.children[1].textContent = voice.voice + ", " + (voice.ms / 1000).toFixed(1) + "s";
+    const audio = new Audio("audio/" + voice.file);
+    audio.preload = "none";
+    audio.addEventListener("timeupdate", () => {
+      const ms = audio.currentTime * 1000;
+      if (!voice.words) return;
+      voice.words.forEach((word, i) => {
+        spans[i].className = ms >= word.endMs ? "said" : ms >= word.startMs ? "now" : "";
+      });
+    });
+    audio.addEventListener("ended", () => {
+      button.classList.remove("playing");
+      reset();
+      if (current && current.audio === audio) current = null;
+    });
+    button.addEventListener("click", () => {
+      const again = current && current.audio === audio;
+      stop();
+      if (again) return;
+      audio.currentTime = 0;
+      current = { audio, button, reset };
+      button.classList.add("playing");
+      if (!voice.words) text.classList.add("now");
+      audio.play();
+    });
+    buttons.append(button);
+  }
+  box.append(top, text, buttons);
+  root.append(box);
+}
+</script>
+</body>
+</html>
