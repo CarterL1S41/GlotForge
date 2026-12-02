@@ -393,25 +393,133 @@ describe("word highlighting", () => {
     );
   });
 
-  it("counts punctuation right after an element as a word of its own, unlike the voice command", () => {
-    // A known limit: a word has to sit inside one element. Here the full
-    // stop follows the link, so the page sees "guide" and "." where the
-    // audio has the single word "guide.", and every later word is one off.
+  /**
+   * The words on screen by number: the text of every span carrying the
+   * same data-voice-word, joined in the order they appear.
+   */
+  function wordsByNumber(container: HTMLElement): string[] {
+    const words: string[] = [];
+    for (const span of wordSpans(container)) {
+      const index = Number(span.getAttribute("data-voice-word"));
+      words[index] = (words[index] ?? "") + (span.textContent ?? "");
+    }
+    return words;
+  }
+
+  it("keeps a word whole when punctuation follows an element", () => {
     const message = "Read <link>the guide</link>. Then begin.";
     const { container } = render(
       <Trans message={message} highlight={null}>
         Read <a href="/guide">the guide</a>. Then begin.
       </Trans>,
     );
+    // "guide" is inside the link and its full stop after it: two spans, one word.
+    expect(container.innerHTML).toBe(
+      '<span data-voice-word="0">Read</span> ' +
+        '<a href="/guide"><span data-voice-word="1">the</span> <span data-voice-word="2">guide</span></a>' +
+        '<span data-voice-word="2">.</span> ' +
+        '<span data-voice-word="3">Then</span> <span data-voice-word="4">begin.</span>',
+    );
+    expect(wordsByNumber(container)).toEqual(["Read", "the", "guide.", "Then", "begin."]);
+    expect(wordsByNumber(container)).toEqual(wordsTheCliTimes(message, "en-US"));
+    expect(container.textContent).toBe("Read the guide. Then begin.");
+  });
+
+  it("marks every piece of the word being spoken", () => {
+    const { container } = render(
+      <Trans message={"Read <link>the guide</link>. Then begin."} highlight={2}>
+        Read <a href="/guide">the guide</a>. Then begin.
+      </Trans>,
+    );
+    const active = Array.from(container.querySelectorAll("[data-voice-active]"));
+    expect(active.map((span) => span.textContent)).toEqual(["guide", "."]);
+    expect(active.every((span) => span.getAttribute("data-voice-word") === "2")).toBe(true);
+  });
+
+  it("counts the words after it the way the voice command does", () => {
+    const { container } = render(
+      <Trans message={"Read <link>the guide</link>. Then begin."} highlight={3}>
+        Read <a href="/guide">the guide</a>. Then begin.
+      </Trans>,
+    );
+    expect(container.querySelector("[data-voice-active]")?.textContent).toBe("Then");
+  });
+
+  it("keeps a word whole when brackets or a colon touch an element", () => {
+    const brackets = "Look (<link>see here</link>) now.";
+    const first = render(
+      <Trans message={brackets} highlight={null}>
+        Look (<a href="/x">see here</a>) now.
+      </Trans>,
+    );
+    expect(wordsByNumber(first.container)).toEqual(["Look", "(see", "here)", "now."]);
+    expect(wordsByNumber(first.container)).toEqual(wordsTheCliTimes(brackets, "en-US"));
+    resetBrowser();
+
+    const colon = "<bold>Note</bold>: read on.";
+    const second = render(
+      <Trans message={colon} highlight={null}>
+        <b>Note</b>: read on.
+      </Trans>,
+    );
+    expect(wordsByNumber(second.container)).toEqual(["Note:", "read", "on."]);
+    expect(wordsByNumber(second.container)).toEqual(wordsTheCliTimes(colon, "en-US"));
+  });
+
+  it("keeps a word whole when an element wraps only part of it", () => {
+    const message = "<bold>un</bold>related work";
+    const { container } = render(
+      <Trans message={message} highlight={0}>
+        <b>un</b>related work
+      </Trans>,
+    );
+    expect(container.innerHTML).toBe(
+      '<b><span data-voice-word="0" data-voice-active="">un</span></b>' +
+        '<span data-voice-word="0" data-voice-active="">related</span> ' +
+        '<span data-voice-word="1">work</span>',
+    );
+    expect(wordsByNumber(container)).toEqual(wordsTheCliTimes(message, "en-US"));
+  });
+
+  it("keeps a word whole in a translation that puts punctuation after an element", () => {
+    // Japanese has no spaces, so a link at the end of a sentence is always
+    // followed directly by its full stop.
+    const translation = "ガイドは<link>こちら</link>。次へ進んでください。";
+    const { container } = renderIn(
+      "ja-JP",
+      { k1: translation },
+      <Trans id="k1" message={"The guide is <link>here</link>. Please continue."} highlight={null}>
+        The guide is <a href="/guide">here</a>. Please continue.
+      </Trans>,
+    );
+    expect(wordsByNumber(container)).toEqual(wordsTheCliTimes(translation, "ja-JP"));
+    expect(container.textContent).toBe("ガイドはこちら。次へ進んでください。");
+    // The full stop after the link belongs to the word inside it.
+    const link = container.querySelector("a");
+    const lastInLink = link?.querySelector("[data-voice-word]:last-child");
+    const afterLink = link?.nextElementSibling;
+    expect(afterLink?.textContent).toBe("。");
+    expect(afterLink?.getAttribute("data-voice-word")).toBe(
+      lastInLink?.getAttribute("data-voice-word"),
+    );
+  });
+
+  it("numbers the words of the branch that is shown, when a message has a plural", () => {
+    const { container } = render(
+      <Trans
+        message={"{n, plural, one {# new message} other {# new messages}} for you"}
+        values={{ n: 3 }}
+        highlight={2}
+      />,
+    );
+    expect(container.textContent).toBe("3 new messages for you");
     expect(wordSpans(container).map((span) => span.textContent)).toEqual([
-      "Read",
-      "the",
-      "guide",
-      ".",
-      "Then",
-      "begin.",
+      "new",
+      "messages",
+      "for",
+      "you",
     ]);
-    expect(wordsTheCliTimes(message, "en-US")).toEqual(["Read", "the", "guide.", "Then", "begin."]);
+    expect(container.querySelector("[data-voice-active]")?.textContent).toBe("for");
   });
 
   it.each([

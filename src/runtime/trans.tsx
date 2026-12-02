@@ -10,7 +10,8 @@ import {
   pluralPropToSelector,
   PLURAL_ARG_NAME,
 } from "../shared/canonical";
-import { renderToReact } from "./render";
+import { splitWords } from "../shared/speech";
+import { renderToReact, renderedText } from "./render";
 import { useI18nOptional } from "./context";
 import { PSEUDO_LOCALE } from "./pseudo";
 
@@ -35,7 +36,8 @@ export interface TransProps {
   /**
    * Word-highlight mode: when set (even to null) every word renders in a
    * <span data-voice-word={n}>, and the word whose index equals the value
-   * also gets data-voice-active. Feed it useVoicePlayer(...).word.
+   * also gets data-voice-active. Feed it useVoicePlayer(...).word. A word
+   * that crosses an inline element renders as two spans with the same n.
    */
   highlight?: number | null;
 }
@@ -155,14 +157,25 @@ export function Trans(props: TransProps): ReactNode {
   if (!nodes && translated !== message) nodes = parseCached(message);
   if (!nodes) return props.children;
 
+  const renderLocale = pseudo ? sourceLocale : locale;
   const rendered = renderToReact(nodes, {
-    locale: pseudo ? sourceLocale : locale,
+    locale: renderLocale,
     values: props.values,
     tags: walk.tags,
     pseudo,
+    // Words are split from the whole text of the message, as the voice
+    // command splits them, then wrapped piece by piece as it renders.
     words:
-      props.highlight !== undefined
-        ? { active: props.highlight, index: 0 }
+      props.highlight !== undefined && !pseudo
+        ? {
+            active: props.highlight,
+            spans: splitWords(
+              renderedText(nodes, { locale: renderLocale, values: props.values }),
+              renderLocale,
+            ),
+            offset: 0,
+            next: 0,
+          }
         : undefined,
   });
 

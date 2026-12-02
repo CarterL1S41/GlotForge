@@ -693,9 +693,11 @@ lacks the chosen variant plays its first one; `player.voice.variant` tells
 you which was used. `useVoicePlayer(ref, { variant })` overrides the
 preference for one player.
 
-Word numbering is shared between the CLI and the renderer, so keep a word
-inside one element — `<b>un</b>related` would count as two words on screen
-and one in the audio.
+Word numbering is shared between the CLI and the renderer, and both count
+words across the whole message, so inline elements never change the count.
+A word that crosses one — `<b>un</b>related`, or a link followed directly
+by a full stop — renders as two spans with the same `data-voice-word`
+number, and they highlight together.
 
 ## Devtools & pseudo-locale
 

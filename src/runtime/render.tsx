@@ -1,18 +1,26 @@
 import React, { type ReactElement, type ReactNode } from "react";
 import type { MessageNode } from "../shared/message";
-import { splitWords } from "../shared/speech";
+import type { WordSpan } from "../shared/speech";
 import { pseudoize } from "./pseudo";
 
 /**
- * Word-highlight state threaded through a render: every text node is split
- * into word spans numbered in render order (the same order the voice
- * command numbers them), and the span whose number equals `active` carries
- * data-voice-active for the app's CSS.
+ * Word-highlight state threaded through a render. The words are split once
+ * from the whole text of the message, the way the voice command splits
+ * them, so word N on screen is word N in the audio whatever elements the
+ * text is wrapped in. Each text node then wraps the part of each word that
+ * falls inside it: a word that crosses an element boundary ("guide" inside
+ * a link, its full stop after it) becomes two spans with the same number.
+ * The spans whose number equals `active` carry data-voice-active for the
+ * app's CSS.
  */
 export interface WordHighlight {
   active: number | null;
-  /** Running word counter, advanced as text nodes render. */
-  index: number;
+  /** Every word of the rendered text, positioned in that text. */
+  spans: WordSpan[];
+  /** How much of the rendered text has been written so far. */
+  offset: number;
+  /** The first word that can still reach into the text to come. */
+  next: number;
 }
 
 export interface RenderOptions {
@@ -24,29 +32,68 @@ export interface RenderOptions {
   words?: WordHighlight;
 }
 
-function renderWords(
-  text: string,
-  locale: string,
-  words: WordHighlight,
-  keyBase: number,
-): ReactNode[] {
+/** One text node of the message: wrap the part of each word that lies in it. */
+function renderWords(text: string, words: WordHighlight, keyBase: number): ReactNode[] {
   const out: ReactNode[] = [];
-  let cursor = 0;
-  for (const span of splitWords(text, locale)) {
-    if (span.start > cursor) out.push(text.slice(cursor, span.start));
-    const index = words.index++;
-    out.push(
-      <span
-        key={`${keyBase}-${index}`}
-        data-voice-word={index}
-        {...(words.active === index ? { "data-voice-active": "" } : {})}
-      >
-        {span.text}
-      </span>,
-    );
-    cursor = span.end;
+  const start = words.offset;
+  const end = start + text.length;
+  let cursor = start;
+  let index = words.next;
+  while (index < words.spans.length && words.spans[index].start < end) {
+    const span = words.spans[index];
+    const from = Math.max(span.start, start);
+    const to = Math.min(span.end, end);
+    if (to > from) {
+      if (from > cursor) out.push(text.slice(cursor - start, from - start));
+      out.push(
+        <span
+          key={`${keyBase}-${index}`}
+          data-voice-word={index}
+          {...(words.active === index ? { "data-voice-active": "" } : {})}
+        >
+          {text.slice(from - start, to - start)}
+        </span>,
+      );
+      cursor = to;
+    }
+    // A word that runs past this text node is finished by the next one.
+    if (span.end > end) break;
+    index++;
   }
-  if (cursor < text.length) out.push(text.slice(cursor));
+  words.next = index;
+  if (cursor < end) out.push(text.slice(cursor - start));
+  words.offset = end;
+  return out;
+}
+
+/**
+ * The text a message renders, in order: its text nodes, with tags
+ * flattened and the plural/select branch that will be shown. Placeholder
+ * values and formatted numbers are not part of it. For a static message
+ * this is the same text the voice command speaks.
+ */
+export function renderedText(
+  nodes: MessageNode[],
+  opts: Pick<RenderOptions, "locale" | "values">,
+): string {
+  let out = "";
+  for (const node of nodes) {
+    switch (node.type) {
+      case "text":
+        out += node.value;
+        break;
+      case "tag":
+        out += renderedText(node.children, opts);
+        break;
+      case "plural":
+      case "select":
+        out += renderedText(
+          selectBranch(node.options, node.type, opts.values?.[node.name], opts.locale),
+          opts,
+        );
+        break;
+    }
+  }
   return out;
 }
 
@@ -89,7 +136,7 @@ export function renderToReact(
     switch (node.type) {
       case "text":
         if (opts.words && !opts.pseudo) {
-          out.push(...renderWords(node.value, opts.locale, opts.words, index));
+          out.push(...renderWords(node.value, opts.words, index));
         } else {
           out.push(opts.pseudo ? pseudoize(node.value) : node.value);
         }
